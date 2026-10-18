@@ -18,7 +18,7 @@ export function TopBarButton({ icon, label, onPress }: {
   onPress?: () => void;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.button}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.button, pressed && { backgroundColor: COLOR.elevated }]}>
       <Feather name={icon} size={18} color={COLOR.muted} />
     </Pressable>
   );
@@ -28,5 +28,5 @@ const styles = StyleSheet.create({
   bar: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
   title: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   actions: { flexDirection: "row", alignItems: "center", gap: 8 },
-  button: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: COLOR.border },
+  button: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 8 },
 });

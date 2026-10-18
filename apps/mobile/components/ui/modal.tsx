@@ -95,8 +95,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     backgroundColor: COLOR.surface,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLOR.border,
     padding: 24,
     gap: 24,
     shadowColor: "#000",

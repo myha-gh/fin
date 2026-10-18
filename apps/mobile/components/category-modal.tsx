@@ -91,14 +91,14 @@ function CategoryModal({ category, onSave, showModal, ...props }: ModalProps) {
           {presetColors.map(([name, color]) => (
             <Pressable key={color} accessibilityRole="button" accessibilityLabel={`${name} color`}
               accessibilityState={{ selected: localCategory.color === color }} onPress={() => selectPreset(color)}
-              style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: localCategory.color === color ? COLOR.text : "transparent" }}>
+              style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: localCategory.color === color ? COLOR.elevated : "transparent" }}>
               <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: color }} />
             </Pressable>
           ))}
           <Pressable accessibilityRole="button" accessibilityLabel="Choose a custom color"
             accessibilityState={{ selected: hasCustomColor, expanded: customColor }}
             onPress={selectCustom}
-            style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: hasCustomColor ? COLOR.text : "transparent" }}>
+            style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: hasCustomColor ? COLOR.elevated : "transparent" }}>
             {savedCustomColor ? (
               <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: savedCustomColor, alignItems: "center", justifyContent: "center" }}>
                 <Feather name="plus" size={14} color="#FFFFFF" />

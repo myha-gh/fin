@@ -1,7 +1,6 @@
 import CategoryModal from "@/components/category-modal";
 import ExpenseModal from "@/components/expense-modal";
 import ThemedText from "@/components/ui/themed-text";
-import { Feather } from "@expo/vector-icons";
 import { COLOR } from "@/constants/tokens";
 import { getDefaultCategoryColor } from "@/constants/category-colors";
 import { StorageKeyKind, storageRead, storageUpsert, subscribeStorage } from "@/data/storage";
@@ -247,7 +246,6 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
               <ThemedText style={styles.sectionTitle}>Recent expenses</ThemedText>
               <View style={styles.sheetHeaderActions}>
                 <ThemedText style={styles.count}>{expenses.length}</ThemedText>
-                <Feather name={expensesExpanded ? "chevron-down" : "chevron-up"} size={20} color={COLOR.muted} />
               </View>
             </View>
           </Pressable>

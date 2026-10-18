@@ -141,7 +141,7 @@ export default function Analytics({ active, onBack }: { active: boolean; onBack:
           <View style={styles.empty}><ThemedText style={styles.description}>{failed ? "Could not load analytics. Reopen this screen to try again." : "Loading your expenses…"}</ThemedText></View>
         ) : (
           <>
-            <View style={styles.card}>
+            <View style={styles.summary}>
               <ThemedText style={styles.description}>Total spent · {periodLabel}</ThemedText>
               <ThemedText style={styles.total} adjustsFontSizeToFit numberOfLines={1}>{money(total)}</ThemedText>
               <View style={styles.stats}>
@@ -150,8 +150,10 @@ export default function Analytics({ active, onBack }: { active: boolean; onBack:
               </View>
             </View>
             <View style={styles.card}>
-              <ThemedText style={styles.title}>Spending trend</ThemedText>
-              <ThemedText style={styles.caption}>{trendCaption}{selectedCurrency ? ` · ${selectedCurrency}` : ""}</ThemedText>
+              <View style={styles.sectionHeading}>
+                <ThemedText style={styles.title}>Spending trend</ThemedText>
+                <ThemedText style={styles.caption}>{trendCaption}{selectedCurrency ? ` · ${selectedCurrency}` : ""}</ThemedText>
+              </View>
               <View style={styles.chart}>
                 {trend.map((item, index) => (
                   <View key={index} style={styles.column} accessible accessibilityLabel={`${item.accessibleLabel}: ${money(item.amount)}`}>
@@ -171,7 +173,7 @@ export default function Analytics({ active, onBack }: { active: boolean; onBack:
                   <ThemedText style={styles.description}>Add expenses to see your category breakdown.</ThemedText>
                 </View>
               ) : (
-                <View style={styles.card}>
+                <View style={styles.breakdown}>
                   {breakdown.map(([id, amount]) => {
                     const category = categoriesById.get(id);
                     const share = amount / total * 100;
@@ -199,21 +201,21 @@ export default function Analytics({ active, onBack }: { active: boolean; onBack:
 
 const styles = StyleSheet.create({
   main: { flex: 1, backgroundColor: COLOR.bg },
-  content: { ...SCREEN_LAYOUT, width: "100%", maxWidth: 600, alignSelf: "center", paddingBottom: 24 },
+  content: { ...SCREEN_LAYOUT, width: "100%", maxWidth: 600, alignSelf: "center", gap: 32, paddingBottom: 32 },
   heading: { fontSize: 22, fontWeight: "600", letterSpacing: -0.7 },
   description: { fontSize: 13, lineHeight: 20, color: COLOR.muted },
-  periodControl: { backgroundColor: COLOR.surface, borderWidth: 1, borderColor: COLOR.border, borderRadius: 12, padding: 8 },
+  periodControl: { gap: 8 },
   periodRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  periodTrigger: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 8, borderRadius: 8 },
+  periodTrigger: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 0, borderRadius: 8 },
   calendarIcon: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   periodLabel: { flex: 1, gap: 4 },
   periodCaption: { fontSize: 10, color: COLOR.muted },
   periodText: { fontSize: 14, fontWeight: "500", letterSpacing: -0.2 },
-  monthNavigation: { flexDirection: "row", borderLeftWidth: 1, borderLeftColor: COLOR.border, paddingLeft: 8 },
+  monthNavigation: { flexDirection: "row", paddingLeft: 8 },
   monthArrow: { width: 40, height: 44, justifyContent: "center", alignItems: "center", borderRadius: 8 },
   pressed: { backgroundColor: COLOR.elevated },
   disabled: { opacity: 0.25 },
-  periodOptions: { borderTopWidth: 1, borderTopColor: COLOR.border, paddingTop: 8, marginTop: 8, gap: 4 },
+  periodOptions: { paddingTop: 8, marginTop: 8, gap: 4 },
   periodOption: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44, paddingHorizontal: 16, borderRadius: 8 },
   activePeriodOption: { backgroundColor: COLOR.elevated },
   periodOptionText: { flex: 1, fontSize: 13 },
@@ -221,10 +223,13 @@ const styles = StyleSheet.create({
   filterText: { fontSize: 12, color: COLOR.muted },
   selectedText: { color: COLOR.onPrimary, fontWeight: "600" },
   currencies: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  currency: { paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: COLOR.border, borderRadius: 6 },
-  card: { backgroundColor: COLOR.surface, borderWidth: 1, borderColor: COLOR.border, borderRadius: 12, padding: 20, gap: 16 },
+  currency: { paddingHorizontal: 12, paddingVertical: 10, backgroundColor: COLOR.surface, borderRadius: 6 },
+  summary: { gap: 6 },
+  card: { gap: 20 },
+  sectionHeading: { gap: 6 },
+  breakdown: { gap: 24 },
   total: { fontSize: 38, letterSpacing: -1.5, fontVariant: ["tabular-nums"] },
-  stats: { flexDirection: "row", gap: 20, borderTopWidth: 1, borderTopColor: COLOR.border, paddingTop: 16 },
+  stats: { flexDirection: "row", gap: 24, marginTop: 18 },
   stat: { flex: 1, gap: 6 },
   statValue: { fontSize: 16, fontVariant: ["tabular-nums"] },
   caption: { fontSize: 10, color: COLOR.muted },
@@ -234,8 +239,8 @@ const styles = StyleSheet.create({
   chartValue: { fontSize: 9, color: COLOR.muted, fontVariant: ["tabular-nums"] },
   barTrack: { height: 100, width: "100%", justifyContent: "flex-end" },
   bar: { width: "100%", borderRadius: 3 },
-  section: { gap: 14 },
-  empty: { borderWidth: 1, borderColor: COLOR.border, borderRadius: 10, padding: 24, alignItems: "center", gap: 14 },
+  section: { gap: 16 },
+  empty: { borderRadius: 10, padding: 24, alignItems: "center", gap: 14 },
   category: { gap: 10 },
   categoryRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   dot: { width: 7, height: 7, borderRadius: 2 },

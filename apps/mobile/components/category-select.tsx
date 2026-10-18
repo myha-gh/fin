@@ -80,12 +80,10 @@ export default CategorySelect;
 
 const styles = StyleSheet.create({
   container: { gap: 8 },
-  trigger: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14,
-    borderWidth: 1, borderColor: COLOR.border, borderRadius: 10, backgroundColor: COLOR.bg },
-  active: { borderColor: COLOR.muted },
-  menu: { backgroundColor: COLOR.elevated, borderWidth: 1, borderColor: COLOR.border, borderRadius: 12, padding: 6, gap: 4 },
-  search: { minHeight: 48, backgroundColor: COLOR.surface, color: COLOR.text, borderWidth: 1,
-    borderColor: COLOR.muted, borderRadius: 8, paddingHorizontal: 12, fontSize: 15 },
+  trigger: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, borderRadius: 10, backgroundColor: COLOR.bg },
+  active: { backgroundColor: COLOR.elevated },
+  menu: { backgroundColor: COLOR.elevated, borderRadius: 12, padding: 6, gap: 4 },
+  search: { minHeight: 48, backgroundColor: COLOR.surface, color: COLOR.text, borderRadius: 8, paddingHorizontal: 12, fontSize: 15 },
   options: { maxHeight: 192 },
   option: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, borderRadius: 6 },
   name: { flex: 1, fontSize: 15 },

@@ -8,8 +8,6 @@ export const dialogStyles = StyleSheet.create({
     minHeight: 56,
     backgroundColor: COLOR.bg,
     color: COLOR.text,
-    borderWidth: 1,
-    borderColor: COLOR.border,
     borderRadius: 8,
     paddingHorizontal: 16,
     fontSize: 16,

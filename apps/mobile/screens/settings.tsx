@@ -86,80 +86,83 @@ export default function Settings({ onBack }: { onBack: () => void }) {
           <ThemedText style={styles.heading}>Settings</ThemedText>
         </TopBar>
 
-        <ThemedText style={styles.sectionLabel}>CONNECTIONS</ThemedText>
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <View style={styles.icon}><Feather name="credit-card" size={18} color={COLOR.text} /></View>
-            <View style={{ flex: 1, gap: 4 }}>
-              <ThemedText style={styles.title}>Google Pay</ThemedText>
-              <ThemedText style={styles.description}>Payment reminders</ThemedText>
+        <View style={styles.section}>
+          <ThemedText style={styles.sectionLabel}>CONNECTIONS</ThemedText>
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <View style={styles.icon}><Feather name="credit-card" size={18} color={COLOR.text} /></View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <ThemedText style={styles.title}>Google Pay</ThemedText>
+                <ThemedText style={styles.description}>Payment reminders</ThemedText>
+              </View>
+              <View style={styles.badge}><ThemedText style={styles.badgeText}>{!payStatus.enabled ? "OFF" : !payStatus.accessGranted ? "SETUP" : !payStatus.notificationsGranted ? "BLOCKED" : payStatus.listenerConnected ? "READY" : "WAITING"}</ThemedText></View>
             </View>
-            <View style={styles.badge}><ThemedText style={styles.badgeText}>{!payStatus.enabled ? "OFF" : !payStatus.accessGranted ? "SETUP" : !payStatus.notificationsGranted ? "BLOCKED" : payStatus.listenerConnected ? "READY" : "WAITING"}</ThemedText></View>
-          </View>
-          <ThemedText style={styles.description}>Detected payments are saved on this device for later review. Tap a reminder to choose a category and add the expense.</ThemedText>
-          {!googlePay.available ? (
-            <View style={styles.notice}>
-              <Feather name="info" size={14} color={COLOR.muted} />
-              <ThemedText style={[styles.description, { flex: 1 }]}>Available in the Android native build. Expo Go, iOS and web are not supported.</ThemedText>
+            <ThemedText style={styles.description}>Detected payments are saved on this device for later review. Tap a reminder to choose a category and add the expense.</ThemedText>
+            {!googlePay.available ? (
+              <View style={styles.notice}>
+                <Feather name="info" size={14} color={COLOR.muted} />
+                <ThemedText style={[styles.description, { flex: 1 }]}>Available in the Android native build. Expo Go, iOS and web are not supported.</ThemedText>
+              </View>
+            ) : (
+              <>
+                <Button onPress={payStatus.enabled ? () => {
+                  googlePay.setEnabled(false);
+                  setPayStatus(googlePay.status());
+                } : enableGooglePay}>
+                  <ThemedText style={styles.buttonText}>{payStatus.enabled ? "Disable reminders" : "Enable reminders"}</ThemedText>
+                </Button>
+                {payStatus.enabled && !payStatus.accessGranted && (
+                  <Button onPress={googlePay.openAccessSettings}><ThemedText style={styles.buttonText}>Allow notification access</ThemedText></Button>
+                )}
+                {payStatus.enabled && !payStatus.notificationsGranted && (
+                  <Button onPress={googlePay.openNotificationSettings}><ThemedText style={styles.buttonText}>Allow Fin notifications</ThemedText></Button>
+                )}
+                {payStatus.enabled && payStatus.accessGranted && !payStatus.listenerConnected && (
+                  <>
+                    <ThemedText style={styles.description}>Android has not connected payment reminders. Try reconnecting, or turn Fin notification access off and on in Android settings.</ThemedText>
+                    <Button onPress={() => { googlePay.refresh(); setPayStatus(googlePay.status()); }}><ThemedText style={styles.buttonText}>Reconnect reminders</ThemedText></Button>
+                    <Button onPress={googlePay.openAccessSettings}><ThemedText style={styles.buttonText}>Open notification access</ThemedText></Button>
+                  </>
+                )}
+                {payStatus.enabled && payStatus.listenerConnected && (
+                  <ThemedText style={styles.description}>Connected and listening for payment alerts.</ThemedText>
+                )}
+                {payStatus.lastEventAt !== null && (
+                  <ThemedText style={styles.description}>Last Google alert: {new Date(payStatus.lastEventAt).toLocaleString()}. {captureOutcomes[payStatus.lastOutcome ?? ""] ?? "Awaiting a recognizable payment alert."}</ThemedText>
+                )}
+                {payStatus.lastCapturedAt !== null && (
+                  <ThemedText style={styles.description}>Last payment saved: {new Date(payStatus.lastCapturedAt).toLocaleString()}.</ThemedText>
+                )}
+                {payStatus.lastReminderOutcome !== null && (
+                  <ThemedText style={styles.description}>{reminderOutcomes[payStatus.lastReminderOutcome] ?? "Reminder status unavailable."}</ThemedText>
+                )}
+              </>
+            )}
+            <ThemedText style={styles.description}>Keep purchase notifications enabled in Google Wallet. Turning off Fin reminders keeps payments already saved for review.</ThemedText>
+            <View style={styles.privacy}>
+              <Feather name="shield" size={14} color={COLOR.muted} />
+              <ThemedText style={styles.privacyText}>Notification access lets Fin read notifications. Matching payment details stay on your device. When diagnostics are configured, Fin sends timestamps, permission states and processing outcomes to PostHog, without notification text or payment amounts.</ThemedText>
             </View>
-          ) : (
-            <>
-              <Button onPress={payStatus.enabled ? () => {
-                googlePay.setEnabled(false);
-                setPayStatus(googlePay.status());
-              } : enableGooglePay}>
-                <ThemedText style={styles.buttonText}>{payStatus.enabled ? "Disable reminders" : "Enable reminders"}</ThemedText>
-              </Button>
-              {payStatus.enabled && !payStatus.accessGranted && (
-                <Button onPress={googlePay.openAccessSettings}><ThemedText style={styles.buttonText}>Allow notification access</ThemedText></Button>
-              )}
-              {payStatus.enabled && !payStatus.notificationsGranted && (
-                <Button onPress={googlePay.openNotificationSettings}><ThemedText style={styles.buttonText}>Allow Fin notifications</ThemedText></Button>
-              )}
-              {payStatus.enabled && payStatus.accessGranted && !payStatus.listenerConnected && (
-                <>
-                  <ThemedText style={styles.description}>Android has not connected payment reminders. Try reconnecting, or turn Fin notification access off and on in Android settings.</ThemedText>
-                  <Button onPress={() => { googlePay.refresh(); setPayStatus(googlePay.status()); }}><ThemedText style={styles.buttonText}>Reconnect reminders</ThemedText></Button>
-                  <Button onPress={googlePay.openAccessSettings}><ThemedText style={styles.buttonText}>Open notification access</ThemedText></Button>
-                </>
-              )}
-              {payStatus.enabled && payStatus.listenerConnected && (
-                <ThemedText style={styles.description}>Connected and listening for payment alerts.</ThemedText>
-              )}
-              {payStatus.lastEventAt !== null && (
-                <ThemedText style={styles.description}>Last Google alert: {new Date(payStatus.lastEventAt).toLocaleString()}. {captureOutcomes[payStatus.lastOutcome ?? ""] ?? "Awaiting a recognizable payment alert."}</ThemedText>
-              )}
-              {payStatus.lastCapturedAt !== null && (
-                <ThemedText style={styles.description}>Last payment saved: {new Date(payStatus.lastCapturedAt).toLocaleString()}.</ThemedText>
-              )}
-              {payStatus.lastReminderOutcome !== null && (
-                <ThemedText style={styles.description}>{reminderOutcomes[payStatus.lastReminderOutcome] ?? "Reminder status unavailable."}</ThemedText>
-              )}
-            </>
-          )}
-          <ThemedText style={styles.description}>Keep purchase notifications enabled in Google Wallet. Turning off Fin reminders keeps payments already saved for review.</ThemedText>
-          <View style={styles.divider} />
-          <View style={styles.privacy}>
-            <Feather name="shield" size={14} color={COLOR.muted} />
-            <ThemedText style={styles.privacyText}>Notification access lets Fin read notifications. Matching payment details stay on your device. When diagnostics are configured, Fin sends timestamps, permission states and processing outcomes to PostHog, without notification text or payment amounts.</ThemedText>
           </View>
         </View>
 
-        <ThemedText style={styles.sectionLabel}>YOUR DATA</ThemedText>
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <View style={styles.icon}><Feather name="database" size={18} color={COLOR.text} /></View>
-            <View style={{ flex: 1, gap: 4 }}>
-              <ThemedText style={styles.title}>Import & export</ThemedText>
-              <ThemedText style={styles.description}>Back up expenses and categories as JSON</ThemedText>
+        <View style={styles.section}>
+          <ThemedText style={styles.sectionLabel}>YOUR DATA</ThemedText>
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <View style={styles.icon}><Feather name="database" size={18} color={COLOR.text} /></View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <ThemedText style={styles.title}>Import & export</ThemedText>
+                <ThemedText style={styles.description}>Back up expenses and categories as JSON</ThemedText>
+              </View>
             </View>
+            <View style={styles.actions}>
+              <Button accessibilityRole="button" accessibilityLabel="Import backup" disabled={transfer !== null} onPress={() => void transferData("import")} style={styles.secondaryButton}><Feather name="download" size={14} color={COLOR.text} /><ThemedText>{transfer === "import" ? "Importing…" : "Import"}</ThemedText></Button>
+              <Button accessibilityRole="button" accessibilityLabel="Export backup" disabled={transfer !== null} onPress={() => void transferData("export")} style={styles.secondaryButton}><Feather name="upload" size={14} color={COLOR.text} /><ThemedText>{transfer === "export" ? "Exporting…" : "Export"}</ThemedText></Button>
+            </View>
+            <ThemedText style={styles.description}>Import a Fin backup to add missing records. Existing edits and deletions are preserved.</ThemedText>
+            {!!transferMessage && <ThemedText accessibilityLiveRegion="polite" style={styles.description}>{transferMessage}</ThemedText>}
           </View>
-          <View style={styles.actions}>
-            <Button accessibilityRole="button" accessibilityLabel="Import backup" disabled={transfer !== null} onPress={() => void transferData("import")} style={styles.secondaryButton}><Feather name="download" size={14} color={COLOR.text} /><ThemedText>{transfer === "import" ? "Importing…" : "Import"}</ThemedText></Button>
-            <Button accessibilityRole="button" accessibilityLabel="Export backup" disabled={transfer !== null} onPress={() => void transferData("export")} style={styles.secondaryButton}><Feather name="upload" size={14} color={COLOR.text} /><ThemedText>{transfer === "export" ? "Exporting…" : "Export"}</ThemedText></Button>
-          </View>
-          <ThemedText style={styles.description}>Import a Fin backup to add missing records. Existing edits and deletions are preserved.</ThemedText>
-          {!!transferMessage && <ThemedText accessibilityLiveRegion="polite" style={styles.description}>{transferMessage}</ThemedText>}
         </View>
         <View style={styles.footer}>
           <ThemedText style={styles.footerBrand}>FIN</ThemedText>
@@ -171,23 +174,23 @@ export default function Settings({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   main: { flex: 1, backgroundColor: COLOR.bg },
-  content: { ...SCREEN_LAYOUT, width: "100%", maxWidth: 600, alignSelf: "center", paddingBottom: 32 },
+  content: { ...SCREEN_LAYOUT, width: "100%", maxWidth: 600, alignSelf: "center", gap: 40, paddingBottom: 32 },
   heading: { fontSize: 22, letterSpacing: -0.7, fontWeight: "600" },
   description: { color: COLOR.muted, fontSize: 13, lineHeight: 20 },
   sectionLabel: { color: COLOR.muted, fontSize: 10, letterSpacing: 1.4 },
-  card: { borderWidth: 1, borderColor: COLOR.border, borderRadius: 10, backgroundColor: COLOR.surface, padding: 18, gap: 18 },
+  section: { gap: 14 },
+  card: { gap: 16 },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
   icon: { width: 40, height: 40, backgroundColor: COLOR.elevated, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   title: { fontSize: 15, fontWeight: "500" },
-  badge: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 4, borderWidth: 1, borderColor: COLOR.border },
+  badge: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 4 },
   badgeText: { color: COLOR.muted, fontSize: 9, letterSpacing: 1 },
   notice: { flexDirection: "row", gap: 9, backgroundColor: COLOR.elevated, borderRadius: 6, padding: 12 },
-  divider: { height: 1, backgroundColor: COLOR.border },
-  privacy: { flexDirection: "row", gap: 9 },
+  privacy: { flexDirection: "row", gap: 9, marginTop: 12 },
   privacyText: { flex: 1, color: COLOR.muted, fontSize: 11, lineHeight: 17 },
   buttonText: { color: COLOR.onPrimary, fontSize: 13, fontWeight: "600" },
   actions: { flexDirection: "row", gap: 10 },
-  secondaryButton: { flex: 1, backgroundColor: COLOR.elevated, borderWidth: 1, borderColor: COLOR.border, flexDirection: "row", gap: 8 },
+  secondaryButton: { flex: 1, backgroundColor: COLOR.elevated, flexDirection: "row", gap: 8 },
   footer: { marginTop: 20, alignItems: "center", gap: 8 },
   footerBrand: { fontWeight: "800", fontSize: 18, letterSpacing: -0.5 },
 });
