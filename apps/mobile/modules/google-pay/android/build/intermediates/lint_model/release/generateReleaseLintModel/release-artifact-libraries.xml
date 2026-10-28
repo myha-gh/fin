@@ -122,6 +122,19 @@
       jars="/Users/myha/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar"
       resolved="org.jetbrains:annotations:23.0.0"/>
   <library
+      name="com.posthog:posthog-android:3.46.0@aar"
+      jars="/Users/myha/.gradle/caches/9.3.1/transforms/cc7b9dbe49dafad0add06d0d40a56be5/transformed/posthog-android-3.46.0/jars/classes.jar"
+      resolved="com.posthog:posthog-android:3.46.0"
+      folder="/Users/myha/.gradle/caches/9.3.1/transforms/cc7b9dbe49dafad0add06d0d40a56be5/transformed/posthog-android-3.46.0"
+      manifest="AndroidManifest.xml"
+      resFolder="res"
+      assetsFolder="assets"
+      lintJar="lint.jar"
+      publicResources="public.txt"
+      symbolFile="R.txt"
+      externalAnnotations="annotations.zip"
+      proguardRules="proguard.txt"/>
+  <library
       name="com.google.guava:listenablefuture:1.0@jar"
       jars="/Users/myha/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar"
       resolved="com.google.guava:listenablefuture:1.0"/>
@@ -129,6 +142,52 @@
       name="org.jspecify:jspecify:1.0.0@jar"
       jars="/Users/myha/.gradle/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar"
       resolved="org.jspecify:jspecify:1.0.0"/>
+  <library
+      name="com.posthog:posthog:6.16.0@jar"
+      jars="/Users/myha/.gradle/caches/modules-2/files-2.1/com.posthog/posthog/6.16.0/50a7ae2f5a2f0f712e8bfedf9a2998cbac7e0c41/posthog-6.16.0.jar"
+      resolved="com.posthog:posthog:6.16.0"/>
+  <library
+      name="com.squareup.okhttp3:okhttp:4.12.0@jar"
+      jars="/Users/myha/.gradle/caches/modules-2/files-2.1/com.squareup.okhttp3/okhttp/4.12.0/2f4525d4a200e97e1b87449c2cd9bd2e25b7e8cd/okhttp-4.12.0.jar"
+      resolved="com.squareup.okhttp3:okhttp:4.12.0"/>
+  <library
+      name="com.squareup.okio:okio-jvm:3.6.0@jar"
+      jars="/Users/myha/.gradle/caches/modules-2/files-2.1/com.squareup.okio/okio-jvm/3.6.0/5600569133b7bdefe1daf9ec7f4abeb6d13e1786/okio-jvm-3.6.0.jar"
+      resolved="com.squareup.okio:okio-jvm:3.6.0"/>
+  <library
+      name="org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.1.10@jar"
+      jars="/Users/myha/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib-jdk8/2.1.10/3009fa6a21ebb400fe38c70eaf218a0c669ddbe2/kotlin-stdlib-jdk8-2.1.10.jar"
+      resolved="org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.1.10"/>
+  <library
+      name="androidx.lifecycle:lifecycle-common-java8:2.6.2@jar"
+      jars="/Users/myha/.gradle/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-java8/2.6.2/2ad14aed781c4a73ed4dbb421966d408a0a06686/lifecycle-common-java8-2.6.2.jar"
+      resolved="androidx.lifecycle:lifecycle-common-java8:2.6.2"/>
+  <library
+      name="androidx.lifecycle:lifecycle-process:2.6.2@aar"
+      jars="/Users/myha/.gradle/caches/9.3.1/transforms/b29a3c74567194540704c2ab54f6b722/transformed/lifecycle-process-2.6.2/jars/classes.jar"
+      resolved="androidx.lifecycle:lifecycle-process:2.6.2"
+      folder="/Users/myha/.gradle/caches/9.3.1/transforms/b29a3c74567194540704c2ab54f6b722/transformed/lifecycle-process-2.6.2"
+      manifest="AndroidManifest.xml"
+      resFolder="res"
+      assetsFolder="assets"
+      lintJar="lint.jar"
+      publicResources="public.txt"
+      symbolFile="R.txt"
+      externalAnnotations="annotations.zip"
+      proguardRules="proguard.txt"/>
+  <library
+      name="com.squareup.curtains:curtains:1.2.5@aar"
+      jars="/Users/myha/.gradle/caches/9.3.1/transforms/49d289e072d07b17379ea3c15092f605/transformed/curtains-1.2.5/jars/classes.jar"
+      resolved="com.squareup.curtains:curtains:1.2.5"
+      folder="/Users/myha/.gradle/caches/9.3.1/transforms/49d289e072d07b17379ea3c15092f605/transformed/curtains-1.2.5"
+      manifest="AndroidManifest.xml"
+      resFolder="res"
+      assetsFolder="assets"
+      lintJar="lint.jar"
+      publicResources="public.txt"
+      symbolFile="R.txt"
+      externalAnnotations="annotations.zip"
+      proguardRules="proguard.txt"/>
   <library
       name="androidx.interpolator:interpolator:1.0.0@aar"
       jars="/Users/myha/.gradle/caches/9.3.1/transforms/67d691c86828164a3989c0b300ac2b43/transformed/interpolator-1.0.0/jars/classes.jar"
@@ -198,4 +257,8 @@
       name="androidx.concurrent:concurrent-futures:1.1.0@jar"
       jars="/Users/myha/.gradle/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar"
       resolved="androidx.concurrent:concurrent-futures:1.1.0"/>
+  <library
+      name="com.google.code.gson:gson:2.10.1@jar"
+      jars="/Users/myha/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.10.1/b3add478d4382b78ea20b1671390a858002feb6c/gson-2.10.1.jar"
+      resolved="com.google.code.gson:gson:2.10.1"/>
 </libraries>
