@@ -25,7 +25,8 @@
     "expo-web-browser",
     "expo-sqlite",
     "expo-secure-store",
-    "expo-sharing"
+    "expo-sharing",
+    ["expo-image-picker", { "cameraPermission": "Fin uses the camera to read receipts on your phone.", "microphonePermission": false }]
   ],
   "scheme": "finsam",
   "extra": {

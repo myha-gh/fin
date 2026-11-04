@@ -5,6 +5,7 @@ import { COLOR } from "@/constants/tokens";
 import { getDefaultCategoryColor } from "@/constants/category-colors";
 import { StorageKeyKind, storageRead, storageUpsert, subscribeStorage } from "@/data/storage";
 import { googlePay, PaymentDraft } from "@/integrations/google-pay";
+import { receiptScanner, ReceiptScanError, ReceiptSource } from "@/integrations/receipt-scanner";
 import { Category, Expense } from "@/types/entities";
 import { BlurTargetView, BlurView } from "expo-blur";
 import * as Linking from "expo-linking";
@@ -43,6 +44,8 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
   const [openedPaymentId, setOpenedPaymentId] = useState<string>();
   const [showExpenseModal, setShowExpenseModal] = useState(false);
   const [editingExpense, setEditingExpense] = useState(false);
+  const [scannedReceipt, setScannedReceipt] = useState(false);
+  const scanningRef = useRef(false);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   useEffect(() => {
     onDialogOpenChange?.(showExpenseModal || showCategoryModal);
@@ -70,6 +73,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
 
   const showExpenseModalFunc = (categoryId: string) => {
     setEditingExpense(false);
+    setScannedReceipt(false);
     setPaymentDescription(undefined);
     setExpense({
       id: uuid(),
@@ -82,6 +86,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
 
   const reviewPayment = (payment: PaymentDraft) => {
     setEditingExpense(false);
+    setScannedReceipt(false);
     setPaymentDescription(payment.description);
     setExpense({
       id: uuid(), amount: payment.amount, date: payment.date,
@@ -90,8 +95,35 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
     setShowExpenseModal(true);
   };
 
+  const scanReceiptFrom = async (source: ReceiptSource) => {
+    if (scanningRef.current) return;
+    scanningRef.current = true;
+    try {
+      const draft = await receiptScanner.scan(source);
+      if (!draft) return;
+      const found = [draft.merchant, draft.totalRow && `read "${draft.totalRow}"`].filter(Boolean).join(" · ");
+      setEditingExpense(false);
+      setScannedReceipt(true);
+      setPaymentDescription(`Scanned on this phone (${draft.confidence} confidence). ${found || "No total found."} Check before saving.`);
+      setExpense({
+        id: uuid(), amount: draft.amount ?? 0, date: draft.date ?? new Date().toISOString(),
+        currency: draft.currency, categoryId: "",
+      });
+      setShowExpenseModal(true);
+    } catch (error) {
+      Alert.alert("Receipt not read", error instanceof ReceiptScanError ? error.message : "Please try another photo.");
+    } finally { scanningRef.current = false; }
+  };
+
+  const scanReceipt = () => Alert.alert("Scan receipt", "Text is read on this phone; the photo is not uploaded.", [
+    { text: "Cancel", style: "cancel" },
+    { text: "Gallery", onPress: () => scanReceiptFrom("library") },
+    { text: "Camera", onPress: () => scanReceiptFrom("camera") },
+  ]);
+
   const editExpense = (expense: Expense) => {
     setEditingExpense(true);
+    setScannedReceipt(false);
     setPaymentDescription(undefined);
     setExpense(expense);
     setShowExpenseModal(true);
@@ -207,6 +239,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
               onHeightChange={setOverviewHeight}
               onAnalytics={onAnalytics}
               onSettings={onSettings}
+              onScanReceipt={receiptScanner.available ? scanReceipt : undefined}
               onNewExpense={showExpenseModalFunc}
               onNewCategory={showCategoryModalFunc}
               onReviewPayment={reviewPayment}
@@ -275,7 +308,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
           setShowExpenseModal(false);
         }}
         expense={expense}
-        categories={editingExpense || expense.sourcePaymentId ? categories : undefined}
+        categories={editingExpense || scannedReceipt || expense.sourcePaymentId ? categories : undefined}
         description={paymentDescription}
         editing={editingExpense}
         onSave={saveExpense}

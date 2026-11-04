@@ -25,6 +25,7 @@ type OverviewProps = {
   onHeightChange: (height: number) => void;
   onAnalytics?: () => void;
   onSettings?: () => void;
+  onScanReceipt?: () => void;
   onNewExpense: (categoryId: string) => void;
   onNewCategory: () => void;
   onReviewPayment: (payment: PaymentDraft) => void;
@@ -32,7 +33,7 @@ type OverviewProps = {
 };
 
 export function MainOverview({
-  categories, expenses, payments, onHeightChange, onAnalytics, onSettings,
+  categories, expenses, payments, onHeightChange, onAnalytics, onSettings, onScanReceipt,
   onNewExpense, onNewCategory, onReviewPayment, onDismissPayment,
 }: OverviewProps) {
   const [gridWidth, setGridWidth] = useState(0);
@@ -50,6 +51,7 @@ export function MainOverview({
   return (
     <View style={styles.overview} onLayout={(event) => onHeightChange(event.nativeEvent.layout.height)}>
       <TopBar actions={<>
+        {onScanReceipt && <TopBarButton icon="camera" label="Scan receipt" onPress={onScanReceipt} />}
         <TopBarButton icon="bar-chart-2" label="Open analytics" onPress={onAnalytics} />
         <TopBarButton icon="settings" label="Open settings" onPress={onSettings} />
       </>}>
