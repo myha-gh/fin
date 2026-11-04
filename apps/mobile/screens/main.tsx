@@ -59,8 +59,8 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
   const [expenses, setExpenses] = useState<Expense[]>([]);
 
   const {
-    scrollY, expenseSheet, expenseList, listOffset, expensesExpanded, sheetTravel, sheetGesture, settleSheet,
-    headerTouchHandlers, sheetTouchHandlers,
+    scrollY, expenseSheet, expenseList, expensesExpanded, sheetTravel, sheetGesture, settleSheet,
+    headerTouchHandlers, sheetTouchHandlers, onListScroll, listScrollEnabled,
   } = useExpenseSheet(
     overviewHeight,
     viewportHeight,
@@ -296,9 +296,9 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
               </View>
             </View>
           </Pressable>
-          <Animated.ScrollView ref={expenseList} scrollEnabled={expensesExpanded}
+          <Animated.ScrollView ref={expenseList} scrollEnabled={listScrollEnabled}
             showsVerticalScrollIndicator={false} scrollEventThrottle={16}
-            onScroll={(event) => { listOffset.current = event.nativeEvent.contentOffset.y; }}>
+            onScroll={onListScroll}>
             <View
               style={[styles.scrollingContent, { paddingBottom: 32 + insets.bottom }]}>
               <RecentExpenses expenses={expenses} categories={categories} onEdit={editExpense} onDelete={deleteExpense} />
