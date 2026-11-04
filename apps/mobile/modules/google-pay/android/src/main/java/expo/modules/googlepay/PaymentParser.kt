@@ -14,8 +14,15 @@ object PaymentParser {
   private val heading = Regex("(?:Google\\s+(?:Wallet|Pay)|GPay):?", RegexOption.IGNORE_CASE)
   private val currencies = Currency.getAvailableCurrencies().map { it.currencyCode }.filter { it !in setOf("XXX", "XTS") }.sorted().joinToString("|")
   private val currency = "(?:(?<![A-Za-z])(?:$currencies)(?![A-Za-z])|€|\\$|£|₹|₽|₴)"
-  private val amount = Regex("(?:($currency)[\\t ]*([0-9]+(?:[.,\\u00a0 ][0-9]+)*)|([0-9]+(?:[.,\\u00a0 ][0-9]+)*)[\\t ]*($currency))", RegexOption.IGNORE_CASE)
-  private val cardDetails = Regex("(?:Visa|Mastercard|Master Card|Maestro|American Express|Amex)(?:[ \\t]+(?:Debit|Credit))?[ \\t]+(?:[•*…·xX]+[ \\t]*)?[0-9]{4}", RegexOption.IGNORE_CASE)
+  // Case-sensitive: ISO codes are uppercase, and matching them case-insensitively
+  // turns words such as "Top 10" or "all 24" into a second amount.
+  private val amount = Regex("(?:($currency)[\\t ]*([0-9]+(?:[.,\\u00a0 ][0-9]+)*)|([0-9]+(?:[.,\\u00a0 ][0-9]+)*)[\\t ]*($currency))")
+  // Wallet shows either a brand ("Visa •••• 1234") or the issuer's card name
+  // ("DKB Visa ••1234", "Debit Mastercard ••1234"); the latter needs a mask.
+  private val cardDetails = Regex(
+    "(?:Visa|Mastercard|Master Card|Maestro|American Express|Amex)(?:[ \\t]+(?:Debit|Credit))?[ \\t]+(?:[•*…·xX]+[ \\t]*)?[0-9]{4}" +
+      "|(?:[\\p{L}0-9&.'’ -]{1,40}?[ \\t]*)?(?:[•*…]{2,}|ending in|endet auf)[ \\t]*[0-9]{4}",
+    RegexOption.IGNORE_CASE)
   private val cardSeparator = Regex("^(?:(?:with|using|mit)[ \\t]+|[·•|–—-][ \\t]*)", RegexOption.IGNORE_CASE)
 
   fun parse(rawText: String): Pair<Double, String>? = inspect(rawText).payment

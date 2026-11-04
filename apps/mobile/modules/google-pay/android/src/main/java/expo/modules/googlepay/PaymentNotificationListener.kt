@@ -94,8 +94,9 @@ class PaymentNotificationListener : NotificationListenerService() {
     try {
       inspectNotification(sbn, trace)
     } catch (error: Exception) {
+      // Never rethrow: an uncaught exception here kills the app process in the
+      // background and aborts the recovery scan for the remaining alerts.
       PaymentTelemetry.capture(this, "notification_error", trace + mapOf("exception_type" to error.javaClass.simpleName))
-      throw error
     }
   }
 

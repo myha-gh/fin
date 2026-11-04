@@ -15,6 +15,27 @@ class PaymentParserTest {
     ).forEach { assertEquals(it, 12.5 to "EUR", PaymentParser.parse(it)) }
   }
 
+  @Test fun readsIssuerNamedCardLabels() {
+    listOf(
+      "€12.50 with DKB Visa •••• 1234\nREWE",
+      "REWE\n€12.50 · Debit Mastercard ••1234",
+      "REWE\n€12.50\nN26 ••1234",
+      "€12.50 mit Revolut **** 1234\nREWE",
+      "REWE\n€12.50 with card ending in 1234"
+    ).forEach { assertEquals(it, 12.5 to "EUR", PaymentParser.parse(it)) }
+  }
+
+  @Test fun ignoresLowercaseWordsThatSpellCurrencyCodes() {
+    assertEquals(4.5 to "EUR", PaymentParser.parse("Cafe Top 10\n€4.50"))
+    assertEquals(4.5 to "EUR", PaymentParser.parse("You paid €4.50 at Open all 24 hours"))
+    assertEquals(12.5 to "EUR", PaymentParser.parse("Bezahlt: 12,50 EUR"))
+  }
+
+  @Test fun maskedCardWithoutMerchantIsNotAPayment() {
+    listOf("€12.50 with DKB Visa •••• 1234", "€12.50\nN26 ••1234")
+      .forEach { assertNull(it, PaymentParser.parse(it)) }
+  }
+
   @Test fun merchantLayoutsStillRequireAnUnambiguousExpense() {
     listOf(
       "€12.50", "Google Wallet\n€12.50", "€12.50\nGoogle Wallet",
