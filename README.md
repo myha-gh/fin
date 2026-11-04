@@ -185,7 +185,9 @@ This uses Android notification access, not a Google transaction-history API. Goo
 Pay/Wallet packages and Wallet-identified or payment-channel notifications delivered
 by Google Play services are processed. Matching alerts stay on-device; other apps' notification
 contents are not stored. Detection supports English/German/Russian/French outgoing payment wording,
-amount-at-merchant alerts, and merchant-title/amount-body alerts. ISO currency codes
+amount-at-merchant alerts, and merchant/amount alerts in either title/body order.
+The amount can include recognized masked card details, including a separate card
+line; generic Wallet headings and repeated identical lines are ignored. ISO currency codes
 (including CHF and PLN) and €, $, £, ₹, ₽ and ₴ are recognized. Three-decimal
 currencies such as KWD retain their fractional amounts.
 Payments without a readable matching notification cannot be detected. Failed

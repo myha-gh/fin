@@ -1,4 +1,5 @@
 import { formatAmount } from "@/utils/money";
+import { parseExpenseDate } from "@/utils/analytics-summary";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -6,7 +7,8 @@ import { COLOR } from "@/constants/tokens";
 import type { PaymentDraft } from "@/integrations/google-pay";
 import type { Category, Expense } from "@/types/entities";
 import { styles } from "@/screens/main-styles";
-import Button from "./ui/button";
+import PaymentStack from "./payment-stack";
+import SwipeableRow from "./swipeable-row";
 import ThemedText from "./ui/themed-text";
 import { TopBar, TopBarButton } from "./ui/top-bar";
 
@@ -40,11 +42,16 @@ export function MainOverview({
   const categoryWidth = gridWidth > 0
     ? (gridWidth - (CATEGORY_COLUMNS - 1) * CATEGORY_GAP) / CATEGORY_COLUMNS
     : "23%" as const;
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
   const totals = useMemo(() => expenses.reduce<Record<string, number>>((result, expense) => {
+    const date = parseExpenseDate(expense.date);
+    if (date.getFullYear() !== year || date.getMonth() !== month) return result;
     const currency = expense.currency ?? "";
     result[currency] = (result[currency] ?? 0) + expense.amount;
     return result;
-  }, Object.create(null)), [expenses]);
+  }, Object.create(null)), [expenses, year, month]);
   const totalEntries = Object.entries(totals);
   const displayedTotals: [string, number][] = totalEntries.length ? totalEntries : [["", 0]];
 
@@ -76,23 +83,7 @@ export function MainOverview({
         ))}
       </View>
 
-      {payments.map((payment) => (
-        <View key={payment.id} style={styles.payment}>
-          <View style={styles.sectionRow}>
-            <ThemedText style={styles.rowTitle}>Google Pay</ThemedText>
-            <ThemedText>{payment.currency} {formatAmount(payment.amount, payment.currency)}</ThemedText>
-          </View>
-          <ThemedText style={styles.subtitle}>{payment.description}</ThemedText>
-          <View style={styles.actionRow}>
-            <Button style={{ flex: 1 }} onPress={() => onReviewPayment(payment)}>
-              <ThemedText style={styles.buttonText}>Review payment</ThemedText>
-            </Button>
-            <Button style={styles.secondaryButton} onPress={() => onDismissPayment(payment.id)}>
-              <ThemedText style={styles.smallLabel}>Dismiss</ThemedText>
-            </Button>
-          </View>
-        </View>
-      ))}
+      <PaymentStack payments={payments} onReview={onReviewPayment} onDismiss={onDismissPayment} />
 
       <View style={styles.section}>
         <View style={styles.sectionRow}>
@@ -132,9 +123,11 @@ type RecentExpensesProps = {
   expenses: Expense[];
   categories: Category[];
   onEdit: (expense: Expense) => void;
+  onDelete: (expense: Expense) => void;
 };
 
-export function RecentExpenses({ expenses, categories, onEdit }: RecentExpensesProps) {
+export function RecentExpenses({ expenses, categories, onEdit, onDelete }: RecentExpensesProps) {
+  const [openId, setOpenId] = useState<string>();
   const categoriesById = useMemo(
     () => new Map(categories.map((category) => [category.id, category])),
     [categories],
@@ -173,18 +166,28 @@ export function RecentExpenses({ expenses, categories, onEdit }: RecentExpensesP
                   const categoryName = category?.name ?? "Uncategorized";
                   const amount = `${expense.currency ? `${expense.currency} ` : ""}${formatAmount(expense.amount, expense.currency)}`;
                   return (
-                    <Pressable key={expense.id} accessibilityRole="button"
-                      accessibilityLabel={`Edit ${categoryName} expense, ${amount}, ${date}`}
-                      onPress={() => onEdit(expense)}
-                      style={({ pressed }) => [styles.expenseRow, pressed && styles.categoryPressed]}>
-                      <View style={styles.expenseIcon}>
-                        <View style={[styles.categoryDot, { backgroundColor: category?.color ?? COLOR.muted }]} />
-                      </View>
-                      <View style={styles.expenseDetail}>
-                        <ThemedText style={styles.rowTitle} numberOfLines={1}>{categoryName}</ThemedText>
-                      </View>
-                      <ThemedText style={styles.amount}>{amount}</ThemedText>
-                    </Pressable>
+                    <SwipeableRow key={expense.id} open={openId === expense.id}
+                      onOpenChange={(open) => setOpenId(open ? expense.id : undefined)}
+                      onDelete={() => onDelete(expense)}
+                      deleteLabel={`Delete ${categoryName} expense, ${amount}, ${date}`}>
+                      <Pressable accessibilityRole="button"
+                        accessibilityLabel={`Edit ${categoryName} expense, ${amount}, ${date}`}
+                        accessibilityHint="Swipe left to delete"
+                        onPress={() => {
+                          // A tap on a swiped-open row only closes it.
+                          if (openId) setOpenId(undefined);
+                          else onEdit(expense);
+                        }}
+                        style={({ pressed }) => [styles.expenseRow, pressed && styles.categoryPressed]}>
+                        <View style={styles.expenseIcon}>
+                          <View style={[styles.categoryDot, { backgroundColor: category?.color ?? COLOR.muted }]} />
+                        </View>
+                        <View style={styles.expenseDetail}>
+                          <ThemedText style={styles.rowTitle} numberOfLines={1}>{categoryName}</ThemedText>
+                        </View>
+                        <ThemedText style={styles.amount}>{amount}</ThemedText>
+                      </Pressable>
+                    </SwipeableRow>
                   );
                 })}
               </View>

@@ -54,3 +54,5 @@ server-data/
 
 # Local Expo module build outputs
 /apps/mobile/modules/*/android/build/
+
+*.apk

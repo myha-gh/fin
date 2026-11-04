@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, PanResponder, Platform, ScrollView, View } from "react-native";
+import { Animated, BackHandler, PanResponder, Platform, ScrollView, View } from "react-native";
 
 const MIN_VISIBLE_OVERVIEW_HEIGHT = 100;
 const DRAG_THRESHOLD = 10;
@@ -14,6 +14,8 @@ export function useExpenseSheet(overviewHeight: number, viewportHeight: number, 
   const sheetPosition = useRef(0);
   const dragStart = useRef(0);
   const listOffset = useRef(0);
+  // True while the current touch began on the sheet header, which can always drag the sheet.
+  const touchOnHeader = useRef(false);
 
   useEffect(() => {
     const listener = scrollY.addListener(({ value }) => {
@@ -48,7 +50,7 @@ export function useExpenseSheet(overviewHeight: number, viewportHeight: number, 
       const verticalDrag = Math.abs(gesture.dy) > DRAG_THRESHOLD
         && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.5;
       return verticalDrag && (sheetPosition.current < sheetTravel - 1
-        || (gesture.dy > 0 && listOffset.current <= 0));
+        || (gesture.dy > 0 && (touchOnHeader.current || listOffset.current <= 0)));
     },
     onPanResponderGrant: () => {
       dragStart.current = sheetPosition.current;
@@ -70,6 +72,22 @@ export function useExpenseSheet(overviewHeight: number, viewportHeight: number, 
   }), [dialogOpen, scrollY, settleSheet, sheetTravel]);
 
   useEffect(() => {
+    if (!expensesExpanded) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      settleSheet(false);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [expensesExpanded, settleSheet]);
+
+  const headerTouchHandlers = useMemo(() => ({
+    onTouchStart: () => { touchOnHeader.current = true; },
+  }), []);
+  const sheetTouchHandlers = useMemo(() => ({
+    onTouchStartCapture: () => { touchOnHeader.current = false; },
+  }), []);
+
+  useEffect(() => {
     if (Platform.OS !== "web") return;
     const element = expenseSheet.current as unknown as HTMLElement | null;
     if (!element) return;
@@ -85,5 +103,8 @@ export function useExpenseSheet(overviewHeight: number, viewportHeight: number, 
     return () => element.removeEventListener("wheel", onWheel);
   }, [expensesExpanded, settleSheet]);
 
-  return { scrollY, expenseSheet, expenseList, listOffset, expensesExpanded, sheetTravel, sheetGesture, settleSheet };
+  return {
+    scrollY, expenseSheet, expenseList, listOffset, expensesExpanded, sheetTravel, sheetGesture, settleSheet,
+    headerTouchHandlers, sheetTouchHandlers,
+  };
 }

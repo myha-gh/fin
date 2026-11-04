@@ -4,6 +4,30 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PaymentParserTest {
+  @Test fun readsMerchantAndAmountInEitherWalletFieldOrder() {
+    listOf(
+      "€12.50\nDM DROGERIE SAGT DANKE",
+      "€12.50 with Visa •••• 1234\nDM DROGERIE SAGT DANKE",
+      "DM DROGERIE SAGT DANKE\n€12.50 · Mastercard •••• 1234",
+      "Google Wallet\n12,50 EUR\nDM DROGERIE SAGT DANKE",
+      "DM DROGERIE SAGT DANKE\n€12.50\nVisa •••• 1234",
+      "DM DROGERIE SAGT DANKE\n€12.50\n€12.50"
+    ).forEach { assertEquals(it, 12.5 to "EUR", PaymentParser.parse(it)) }
+  }
+
+  @Test fun merchantLayoutsStillRequireAnUnambiguousExpense() {
+    listOf(
+      "€12.50", "Google Wallet\n€12.50", "€12.50\nGoogle Wallet",
+      "€12.50 with Visa •••• 1234", "€12.50\nVisa •••• 1234",
+      "DM DROGERIE SAGT DANKE\n€12.50 reward points",
+      "DM DROGERIE SAGT DANKE\n€12.50 · Mastercard •••• 1234\nRefunded",
+      "DM DROGERIE SAGT DANKE\n€12.50\nTotal €15.00",
+      "€12.50\nDM DROGERIE SAGT DANKE\nPayment declined",
+      "€12.50\nDM DROGERIE SAGT DANKE\nOffer available",
+      "€12.50\nDM DROGERIE SAGT DANKE\nUnknown extra text"
+    ).forEach { assertNull(it, PaymentParser.parse(it)) }
+  }
+
   @Test fun readsOutgoingPayments() {
     assertEquals(12.50 to "EUR", PaymentParser.parse("You paid €12.50 at Cafe."))
     assertEquals(1234.56 to "EUR", PaymentParser.parse("Bezahlt: 1.234,56 EUR"))

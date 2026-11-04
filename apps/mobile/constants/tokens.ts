@@ -18,4 +18,6 @@ export const COLOR = {
   onPrimary: "#090909",
   secondary: "#A1A1AA",
   border: "#262626",
+  danger: "#E5484D",
+  onDanger: "#FFFFFF",
 };

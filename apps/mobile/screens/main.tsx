@@ -3,7 +3,7 @@ import ExpenseModal from "@/components/expense-modal";
 import ThemedText from "@/components/ui/themed-text";
 import { COLOR } from "@/constants/tokens";
 import { getDefaultCategoryColor } from "@/constants/category-colors";
-import { StorageKeyKind, storageRead, storageUpsert, subscribeStorage } from "@/data/storage";
+import { StorageKeyKind, storageRead, storageRemove, storageUpsert, subscribeStorage } from "@/data/storage";
 import { googlePay, PaymentDraft } from "@/integrations/google-pay";
 import { receiptScanner, ReceiptScanError, ReceiptSource } from "@/integrations/receipt-scanner";
 import { Category, Expense } from "@/types/entities";
@@ -58,7 +58,10 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
   });
   const [expenses, setExpenses] = useState<Expense[]>([]);
 
-  const { scrollY, expenseSheet, expenseList, listOffset, expensesExpanded, sheetTravel, sheetGesture, settleSheet } = useExpenseSheet(
+  const {
+    scrollY, expenseSheet, expenseList, listOffset, expensesExpanded, sheetTravel, sheetGesture, settleSheet,
+    headerTouchHandlers, sheetTouchHandlers,
+  } = useExpenseSheet(
     overviewHeight,
     viewportHeight,
     showExpenseModal || showCategoryModal,
@@ -147,6 +150,16 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
     } catch {
       Alert.alert("Expense was not saved", "Please try again.");
     } finally { savingRef.current = false; }
+  };
+
+  const deleteExpense = async (expense: Expense) => {
+    try {
+      await storageRemove(StorageKeyKind.expenses, expense.id);
+      setExpenses(await storageRead<Expense[]>(StorageKeyKind.expenses));
+      setShowExpenseModal(false);
+    } catch {
+      Alert.alert("Expense was not deleted", "Please try again.");
+    }
   };
 
   const showCategoryModalFunc = () => {
@@ -265,12 +278,13 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
             ]}
           />
         </View>
-        <Animated.View ref={expenseSheet} testID="recent-expenses" {...sheetGesture.panHandlers}
+        <Animated.View ref={expenseSheet} testID="recent-expenses" {...sheetTouchHandlers} {...sheetGesture.panHandlers}
           style={[styles.expenseSheet, { height: viewportHeight, transform: [{ translateY: Animated.subtract(sheetTravel, scrollY) }] }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={expensesExpanded ? "Close expenses" : "Open expenses"}
             accessibilityState={{ expanded: expensesExpanded }}
+            {...headerTouchHandlers}
             onPress={() => settleSheet(!expensesExpanded)}
             style={({ pressed }) => [styles.sheetHeader, pressed && { opacity: 0.7 }]}
           >
@@ -287,7 +301,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
             onScroll={(event) => { listOffset.current = event.nativeEvent.contentOffset.y; }}>
             <View
               style={[styles.scrollingContent, { paddingBottom: 32 + insets.bottom }]}>
-              <RecentExpenses expenses={expenses} categories={categories} onEdit={editExpense} />
+              <RecentExpenses expenses={expenses} categories={categories} onEdit={editExpense} onDelete={deleteExpense} />
             </View>
           </Animated.ScrollView>
         </Animated.View>
@@ -312,6 +326,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
         description={paymentDescription}
         editing={editingExpense}
         onSave={saveExpense}
+        onDelete={deleteExpense}
       />
     </SafeAreaView>
   );

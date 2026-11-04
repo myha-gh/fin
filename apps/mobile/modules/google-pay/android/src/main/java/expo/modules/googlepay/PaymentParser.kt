@@ -15,6 +15,8 @@ object PaymentParser {
   private val currencies = Currency.getAvailableCurrencies().map { it.currencyCode }.filter { it !in setOf("XXX", "XTS") }.sorted().joinToString("|")
   private val currency = "(?:(?<![A-Za-z])(?:$currencies)(?![A-Za-z])|€|\\$|£|₹|₽|₴)"
   private val amount = Regex("(?:($currency)[\\t ]*([0-9]+(?:[.,\\u00a0 ][0-9]+)*)|([0-9]+(?:[.,\\u00a0 ][0-9]+)*)[\\t ]*($currency))", RegexOption.IGNORE_CASE)
+  private val cardDetails = Regex("(?:Visa|Mastercard|Master Card|Maestro|American Express|Amex)(?:[ \\t]+(?:Debit|Credit))?[ \\t]+(?:[•*…·xX]+[ \\t]*)?[0-9]{4}", RegexOption.IGNORE_CASE)
+  private val cardSeparator = Regex("^(?:(?:with|using|mit)[ \\t]+|[·•|–—-][ \\t]*)", RegexOption.IGNORE_CASE)
 
   fun parse(rawText: String): Pair<Double, String>? = inspect(rawText).payment
 
@@ -39,14 +41,25 @@ object PaymentParser {
       val suffix = text.substring(match.range.last + 1).trim()
       val amountAtMerchant = (prefix.isEmpty() || heading.matches(prefix)) &&
         Regex("^(?:at|bei|в|chez)\\s+\\S", RegexOption.IGNORE_CASE).containsMatchIn(suffix)
-      // Wallet also posts the merchant as its title and only the amount as its
-      // body. Require that exact layout, rather than accepting any bare amount.
-      val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
-      val merchantTitle = lines.size == 2 && !heading.matches(lines[0]) &&
-        !amount.containsMatchIn(lines[0]) && amount.matches(lines[1])
-      if (!amountAtMerchant && !merchantTitle) return Result(reason = "unrecognized_format")
+      // Wallet can put the amount in either title or body, with card details
+      // beside it or on a separate line. Still require a separate merchant
+      // line and a monetary line containing only an amount and optional card.
+      val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        .filterNot { heading.matches(it) || cardDetails.matches(it) }
+      val merchantLayout = lines.size == 2 && lines.count { isMonetaryLine(it) } == 1 &&
+        lines.count { !amount.containsMatchIn(it) } == 1
+      if (!amountAtMerchant && !merchantLayout) return Result(reason = "unrecognized_format")
     }
     return Result(payment = payments.single())
+  }
+
+  private fun isMonetaryLine(line: String): Boolean {
+    val match = amount.find(line) ?: return false
+    if (match.range.first != 0) return false
+    val suffix = line.substring(match.range.last + 1).trim()
+    if (suffix.isEmpty()) return true
+    val card = cardSeparator.replaceFirst(suffix, "")
+    return cardDetails.matches(card)
   }
 
   private fun readAmount(match: MatchResult): Pair<Double, String>? {

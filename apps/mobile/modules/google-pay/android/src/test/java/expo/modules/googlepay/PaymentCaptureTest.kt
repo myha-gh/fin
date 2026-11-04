@@ -90,6 +90,33 @@ class PaymentCaptureTest {
     assertEquals(payment.getString("id"), shadowOf(notification.contentIntent).savedIntent.data?.getQueryParameter("paymentId"))
   }
 
+  @Test fun capturesWalletAmountTitleAndMerchantBodyAndDeduplicatesRecovery() {
+    // Synthetic amount/card details; merchant wording comes from the reported
+    // 08:44 alert. PostHog confirms unrecognized_format, not the full layout.
+    val notification = alert(packageName = "com.google.android.apps.walletnfcrel",
+      title = "€12.50 with Visa •••• 1234", text = "DM DROGERIE SAGT DANKE")
+    listener.onNotificationPosted(notification)
+    shadowOf(listener).addActiveNotification(notification)
+    listener.onListenerConnected()
+    val payment = PaymentStore.pending(listener).single()
+    assertEquals(12.5, payment.getDouble("amount"), 0.0)
+    assertEquals("EUR", payment.getString("currency"))
+    assertTrue(payment.getBoolean("notified"))
+    assertEquals(1, shadowOf(manager).allNotifications.size)
+    assertEquals(listOf("payment_saved", "duplicate"), events
+      .filter { it.first == "google_pay_notification_processed" }.map { it.second["outcome"] })
+  }
+
+  @Test fun walletCardLayoutStillRejectsDeclinedPayments() {
+    val notification = alert(packageName = "com.google.android.apps.walletnfcrel",
+      title = "€12.50 with Visa •••• 1234", text = "DM DROGERIE SAGT DANKE")
+    notification.notification.extras.putCharSequence(Notification.EXTRA_BIG_TEXT, "Payment declined")
+    listener.onNotificationPosted(notification)
+    assertTrue(PaymentStore.pending(listener).isEmpty())
+    assertTrue(shadowOf(manager).allNotifications.isEmpty())
+    assertEquals("non_payment", PaymentStore.diagnostics(listener)["lastOutcome"])
+  }
+
   @Test @Config(sdk = [25]) fun capturesPaymentBeforeNotificationChannelsWereIntroduced() {
     listener.onNotificationPosted(alert(packageName = "com.google.android.apps.walletnfcrel"))
     assertEquals(1, PaymentStore.pending(listener).size)
