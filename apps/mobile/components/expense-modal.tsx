@@ -13,7 +13,7 @@ import {
 import Button from "./ui/button";
 import CategorySelect from "./category-select";
 import DatePickerAndTimePicker from "./ui/DatePickerAndTimePicker";
-import Modal from "./ui/modal";
+import Sheet from "./ui/sheet";
 import ThemedInput from "./ui/themed-Input";
 import ThemedText from "./ui/themed-text";
 import { dialogStyles as styles } from "./ui/dialog-styles";
@@ -83,12 +83,9 @@ function ExpenseModal({
     && (!categories || categories.some((category) => category.id === localExpense.categoryId));
 
   return (
-    <Modal
+    <Sheet
       {...props}
       style={style}
-      animationType="fade"
-      transparent={true}
-      visible={showModal}
       onClose={onClose}
       showModal={showModal}
       title={editing ? "Edit expense" : "Add expense"}
@@ -153,7 +150,7 @@ function ExpenseModal({
           </ThemedText>
         </Pressable>
       )}
-    </Modal>
+    </Sheet>
   );
 }
 

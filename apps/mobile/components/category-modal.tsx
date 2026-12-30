@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import ColorPicker, { customColorGradient, defaultCustomColor } from "./color-picker";
 import Button from "./ui/button";
-import Modal from "./ui/modal";
+import Sheet from "./ui/sheet";
 import ThemedInput from "./ui/themed-Input";
 import ThemedText from "./ui/themed-text";
 import { dialogStyles as styles } from "./ui/dialog-styles";
@@ -66,7 +66,7 @@ function CategoryModal({ category, onSave, showModal, ...props }: ModalProps) {
   };
 
   return (
-    <Modal showModal={showModal} {...props} title="Add category">
+    <Sheet showModal={showModal} {...props} title="Add category">
       <View style={styles.field}>
         <ThemedText style={styles.label}>Name</ThemedText>
         <ThemedInput
@@ -119,7 +119,7 @@ function CategoryModal({ category, onSave, showModal, ...props }: ModalProps) {
       <Button disabled={!localCategory.name.trim() || localCategory.name.length > CATEGORY_NAME_MAX_LENGTH} style={styles.save} onPress={() => save(localCategory)}>
         <ThemedText style={styles.saveText}>Save</ThemedText>
       </Button>
-    </Modal>
+    </Sheet>
   );
 }
 
