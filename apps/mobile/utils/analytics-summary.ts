@@ -53,16 +53,13 @@ function spendingTrend(
 
 export function buildAnalyticsSummary(
   expenses: Expense[],
-  currency: string,
   period: AnalyticsPeriod,
   selectedWeek: Date,
   selectedMonth: Date,
   now: Date,
 ) {
-  const currencyExpenses = expenses
-    .filter((expense) => (expense.currency ?? "") === currency)
-    .map((expense) => ({ expense, date: parseExpenseDate(expense.date) }));
-  const currentExpenses = currencyExpenses.filter(({ date }) =>
+  const datedExpenses = expenses.map((expense) => ({ expense, date: parseExpenseDate(expense.date) }));
+  const currentExpenses = datedExpenses.filter(({ date }) =>
     isInPeriod(date, period, selectedWeek, selectedMonth));
   const total = currentExpenses.reduce((sum, { expense }) => sum + expense.amount, 0);
   const byCategory = new Map<string, number>();
@@ -74,6 +71,6 @@ export function buildAnalyticsSummary(
     count: currentExpenses.length,
     total,
     breakdown: [...byCategory.entries()].sort((a, b) => b[1] - a[1]),
-    trend: spendingTrend(currencyExpenses, period, selectedWeek, selectedMonth, now),
+    trend: spendingTrend(datedExpenses, period, selectedWeek, selectedMonth, now),
   };
 }

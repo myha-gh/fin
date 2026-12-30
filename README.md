@@ -13,6 +13,7 @@ An offline expense tracker in an npm workspaces monorepo. Requires Node.js 22+.
 - `screens/main.tsx` owns expense, category, and payment actions. Its display
   sections live in `components/main-sections.tsx`, and sheet gestures live in
   `hooks/use-expense-sheet.ts`.
+- Fin tracks one currency, EUR, and stores no currency on expenses.
 - `utils/analytics-summary.ts` calculates the period totals and chart data
   shown by `screens/analytics.tsx`.
 - `data/db/repository.ts` owns local transactions and the outbox. The sync
@@ -54,7 +55,7 @@ JavaScript bundling locally before a build, run
 ## Import and export
 
 In **Settings → Your data**, export a versioned Fin JSON backup containing all
-active expenses and categories, including currencies and payment reminder IDs.
+active expenses and categories, including payment reminder IDs.
 Web downloads the file; Android and iOS open the system share sheet to save or
 share it. Rebuild native apps after installing the new file picker/sharing modules.
 
@@ -187,20 +188,22 @@ by Google Play services are processed. Matching alerts stay on-device; other app
 contents are not stored. Detection supports English/German/Russian/French outgoing payment wording,
 amount-at-merchant alerts, and merchant/amount alerts in either title/body order.
 The amount can include recognized masked card details, including a separate card
-line; generic Wallet headings and repeated identical lines are ignored. ISO currency codes
-(including CHF and PLN) and €, $, £, ₹, ₽ and ₴ are recognized. Three-decimal
-currencies such as KWD retain their fractional amounts.
+line; generic Wallet headings and repeated identical lines are ignored. Only EUR
+amounts (€ or EUR) are captured. Other ISO codes and $, £, ₹, ₽ and ₴ are still
+recognized so their numbers are not read as prices: a payment alert whose only
+amount is foreign, or that names no amount, is still saved as a draft without an
+amount ("Amount not found"), to be entered by hand. When an alert shows both a
+foreign and a EUR amount, the EUR amount is used.
 Payments without a readable matching notification cannot be detected. Failed
-payments, refunds, requests, offers and alerts containing different amounts or
-currencies are skipped. Repeated occurrences of the same amount/currency are accepted. Currencies are preserved and totals are shown separately by currency; older
-expenses without a currency retain their separate total.
+payments, refunds, requests, offers and alerts containing different amounts are
+skipped. Repeated occurrences of the same amount are accepted.
 
 Verification on an Android device:
 
 1. Create a category, enable reminders and grant both permissions.
 2. Make a Google Pay payment that issues a matching Wallet notification.
 3. Tap **Review payment** with Fin closed, then repeat with Fin open; check the
-   amount/date/currency, category selection and persistence after restarting.
+   amount/date, category selection and persistence after restarting.
 4. Check that dismissing or saving removes the pending reminder, and that a
    repeated notification update does not create another expense.
 5. Disable reminders and confirm existing drafts remain and further payments do not create Fin reminders.

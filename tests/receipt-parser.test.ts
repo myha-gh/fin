@@ -20,7 +20,6 @@ test("German supermarket receipt picks SUMME over cash given and change", () => 
     04.11.2026 17:42  Bon-Nr. 1234
   `), now);
   assert.equal(draft.amount, 4.97);
-  assert.equal(draft.currency, "EUR");
   assert.equal(draft.merchant, "REWE Markt GmbH");
   assert.equal(draft.confidence, "high");
   const date = new Date(draft.date!);
@@ -38,22 +37,32 @@ test("ML Kit column split is regrouped by bounding box", () => {
   assert.deepEqual(groupRows(lines), ["Café Luna", "Cappuccino  3,80", "Zu zahlen  € 12,40"]);
   const draft = parseReceipt(lines, now);
   assert.equal(draft.amount, 12.4);
-  assert.equal(draft.currency, "EUR");
 });
 
 test("subtotal and tax are ignored; total wrapped onto the next row is found", () => {
   const draft = parseReceipt(rows(`
     Corner Deli
-    Subtotal   $18.00
-    Tax         $1.53
+    Subtotal   18,00 €
+    Tax         1,53 €
     TOTAL
-    $19.53
+    19,53 €
     11/03/2026 09:15
   `), now);
   assert.equal(draft.amount, 19.53);
-  assert.equal(draft.currency, "USD");
   assert.equal(draft.confidence, "medium");
-  assert.equal(new Date(draft.date!).getDate(), 3);
+  // Day first: 11 March.
+  assert.deepEqual([new Date(draft.date!).getDate(), new Date(draft.date!).getMonth()], [11, 2]);
+});
+
+test("receipts in another currency give no amount", () => {
+  const draft = parseReceipt(rows("Corner Deli\nSubtotal $18.00\nTOTAL $19.53"), now);
+  assert.equal(draft.amount, undefined);
+  assert.equal(draft.confidence, "low");
+  assert.equal(parseReceipt(rows("Migros\nTOTAL CHF 12.40"), now).amount, undefined);
+});
+
+test("EUR on the total row wins over a foreign marker elsewhere", () => {
+  assert.equal(parseReceipt(rows("Shop\nPayPal $ accepted\nSUMME EUR 4,97"), now).amount, 4.97);
 });
 
 test("amount formats and dates are not mistaken for prices", () => {

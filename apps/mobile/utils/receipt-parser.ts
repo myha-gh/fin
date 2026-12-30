@@ -12,8 +12,8 @@ export interface OcrLine {
 export type ReceiptConfidence = "high" | "medium" | "low";
 
 export interface ReceiptDraft {
+  /** EUR only: absent when no total was found or the receipt is in another currency. */
   amount?: number;
-  currency?: string;
   /** ISO timestamp, only when a plausible date was printed on the receipt. */
   date?: string;
   merchant?: string;
@@ -32,14 +32,16 @@ const EXCLUDE = /sub\s?total|zwischen|netto|\bnet\b|mwst|\bust\b|\bvat\b|\btax\b
 const MERCHANT_NOISE = /rechnung|kassenbon|\bbon\b|receipt|beleg|\btel\b|telefon|www\.|https?:|@|str\.|stra[sß]e|ust-?id|st\.?-?nr|steuer|uid|\bnip\b|filiale|willkommen|welcome/;
 const DATE = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b|\b(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})\b/;
 const TIME = /\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/;
-const CURRENCIES: [RegExp, string][] = [
-  [/€|\beur\b|\beuro\b/, "EUR"],
-  [/\bchf\b|\bfr\.\s/, "CHF"],
-  [/£|\bgbp\b/, "GBP"],
-  [/z[lł]\b|\bpln\b/, "PLN"],
-  [/k[cč]\b|\bczk\b/, "CZK"],
-  [/₴|\buah\b|\bгрн/, "UAH"],
-  [/\$|\busd\b/, "USD"],
+// Many EUR receipts print no symbol, so a receipt counts as EUR unless one of
+// these foreign markers appears and no EUR marker does.
+const EUR = /€|\beur\b|\beuro\b/;
+const FOREIGN_CURRENCIES: RegExp[] = [
+  /\bchf\b|\bfr\.\s/,
+  /£|\bgbp\b/,
+  /z[lł]\b|\bpln\b/,
+  /k[cč]\b|\bczk\b/,
+  /₴|\buah\b|\bгрн/,
+  /\$|\busd\b/,
 ];
 
 /** Groups OCR lines that sit on the same printed row (ML Kit splits label and price columns). */
@@ -76,7 +78,7 @@ export function findAmounts(text: string): number[] {
   return amounts;
 }
 
-function findDate(rows: string[], currency: string | undefined, now: Date): string | undefined {
+function findDate(rows: string[], now: Date): string | undefined {
   for (const row of rows) {
     const match = row.match(DATE);
     if (!match) continue;
@@ -84,9 +86,7 @@ function findDate(rows: string[], currency: string | undefined, now: Date): stri
     if (match[1]) [year, month, day] = [+match[1], +match[2], +match[3]];
     else {
       year = match[6].length === 2 ? 2000 + +match[6] : +match[6];
-      // US receipts print month first; everyone else prints day first.
-      const usStyle = currency === "USD" && row.includes("/");
-      [month, day] = usStyle ? [+match[4], +match[5]] : [+match[5], +match[4]];
+      [month, day] = [+match[5], +match[4]];
     }
     const time = row.match(TIME);
     const date = new Date(year, month - 1, day, time ? +time[1] : 12, time ? +time[2] : 0, time?.[3] ? +time[3] : 0);
@@ -108,9 +108,9 @@ function findMerchant(rows: string[]): string | undefined {
   return undefined;
 }
 
-function findCurrency(text: string): string | undefined {
+function isEur(text: string): boolean {
   const lower = text.toLowerCase();
-  return CURRENCIES.find(([pattern]) => pattern.test(lower))?.[1];
+  return EUR.test(lower) || !FOREIGN_CURRENCIES.some((pattern) => pattern.test(lower));
 }
 
 export function parseReceipt(lines: OcrLine[], now = new Date()): ReceiptDraft {
@@ -146,12 +146,14 @@ export function parseReceipt(lines: OcrLine[], now = new Date()): ReceiptDraft {
     best = candidates.sort((a, b) => b.amount - a.amount)[0];
   }
 
-  const currency = (best && findCurrency(best.row)) ?? findCurrency(rows.join("\n"));
-  if (!best) confidence = "low";
+  const all = rows.join("\n");
+  // The total row decides when it names a currency; otherwise the whole receipt does.
+  const totalCurrencyKnown = !!best && (EUR.test(best.row.toLowerCase()) || !isEur(best.row));
+  const eur = best ? (totalCurrencyKnown ? isEur(best.row) : isEur(all)) : true;
+  if (!best || !eur) confidence = "low";
   return {
-    amount: best?.amount,
-    currency,
-    date: findDate(rows, currency, now),
+    amount: eur ? best?.amount : undefined,
+    date: findDate(rows, now),
     merchant: findMerchant(rows),
     totalRow: best?.row,
     confidence,

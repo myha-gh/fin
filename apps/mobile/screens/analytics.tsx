@@ -18,7 +18,6 @@ export default function Analytics({ active, onBack }: { active: boolean; onBack:
   const [selectedMonth, setSelectedMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [selectedWeek, setSelectedWeek] = useState(() => startOfWeek(new Date()));
   const [periodPickerOpen, setPeriodPickerOpen] = useState(false);
-  const [currency, setCurrency] = useState("");
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
@@ -50,9 +49,6 @@ export default function Analytics({ active, onBack }: { active: boolean; onBack:
   }, [active]);
 
   const categoriesById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
-  const currencies = useMemo(() => [...new Set(expenses.map((item) => item.currency ?? ""))], [expenses]);
-  const selectedCurrency = currencies.includes(currency) ? currency : (currencies[0] ?? "");
-  const money = (amount: number) => `${selectedCurrency ? `${selectedCurrency} ` : ""}${formatAmount(amount, selectedCurrency)}`;
   const now = new Date();
   const monthLabel = selectedMonth.toLocaleString("default", { month: "long", year: "numeric" });
   const isCurrentMonth = selectedMonth.getFullYear() === now.getFullYear() && selectedMonth.getMonth() === now.getMonth();
@@ -65,8 +61,8 @@ export default function Analytics({ active, onBack }: { active: boolean; onBack:
     setPeriodPickerOpen(false);
   };
   const { count, total, breakdown, trend } = useMemo(
-    () => buildAnalyticsSummary(expenses, selectedCurrency, period, selectedWeek, selectedMonth, new Date()),
-    [expenses, selectedCurrency, period, selectedWeek, selectedMonth],
+    () => buildAnalyticsSummary(expenses, period, selectedWeek, selectedMonth, new Date()),
+    [expenses, period, selectedWeek, selectedMonth],
   );
   const maxTrend = Math.max(...trend.map((item) => item.amount), 1);
   const trendCaption = period === "week"
@@ -127,37 +123,27 @@ export default function Analytics({ active, onBack }: { active: boolean; onBack:
             </View>
           )}
         </View>
-        {currencies.length > 1 && (
-          <View style={styles.currencies}>
-            {currencies.map((value) => (
-              <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: selectedCurrency === value }}
-                onPress={() => setCurrency(value)} style={[styles.currency, selectedCurrency === value && styles.selectedFilter]}>
-                <ThemedText style={[styles.filterText, selectedCurrency === value && styles.selectedText]}>{value || "No currency"}</ThemedText>
-              </Pressable>
-            ))}
-          </View>
-        )}
         {loading || failed ? (
           <View style={styles.empty}><ThemedText style={styles.description}>{failed ? "Could not load analytics. Reopen this screen to try again." : "Loading your expenses…"}</ThemedText></View>
         ) : (
           <>
             <View style={styles.summary}>
               <ThemedText style={styles.description}>Total spent · {periodLabel}</ThemedText>
-              <ThemedText style={styles.total} adjustsFontSizeToFit numberOfLines={1}>{money(total)}</ThemedText>
+              <ThemedText style={styles.total} adjustsFontSizeToFit numberOfLines={1}>{formatAmount(total)}</ThemedText>
               <View style={styles.stats}>
                 <View style={styles.stat}><ThemedText style={styles.statValue}>{count}</ThemedText><ThemedText style={styles.caption}>Expenses</ThemedText></View>
-                <View style={styles.stat}><ThemedText style={styles.statValue}>{money(count ? total / count : 0)}</ThemedText><ThemedText style={styles.caption}>Average expense</ThemedText></View>
+                <View style={styles.stat}><ThemedText style={styles.statValue}>{formatAmount(count ? total / count : 0)}</ThemedText><ThemedText style={styles.caption}>Average expense</ThemedText></View>
               </View>
             </View>
             <View style={styles.card}>
               <View style={styles.sectionHeading}>
                 <ThemedText style={styles.title}>Spending trend</ThemedText>
-                <ThemedText style={styles.caption}>{trendCaption}{selectedCurrency ? ` · ${selectedCurrency}` : ""}</ThemedText>
+                <ThemedText style={styles.caption}>{trendCaption}</ThemedText>
               </View>
               <View style={styles.chart}>
                 {trend.map((item, index) => (
-                  <View key={index} style={styles.column} accessible accessibilityLabel={`${item.accessibleLabel}: ${money(item.amount)}`}>
-                    <ThemedText style={styles.chartValue} numberOfLines={1} adjustsFontSizeToFit>{formatAmount(item.amount, selectedCurrency)}</ThemedText>
+                  <View key={index} style={styles.column} accessible accessibilityLabel={`${item.accessibleLabel}: ${formatAmount(item.amount)}`}>
+                    <ThemedText style={styles.chartValue} numberOfLines={1} adjustsFontSizeToFit>{formatAmount(item.amount)}</ThemedText>
                     <View style={styles.barTrack}><View style={[styles.bar, { height: item.amount ? Math.max(3, item.amount / maxTrend * 100) : 2, backgroundColor: index === 5 ? COLOR.primary : COLOR.secondary }]} /></View>
                     <ThemedText style={styles.caption}>{item.label}</ThemedText>
                   </View>
@@ -182,7 +168,7 @@ export default function Analytics({ active, onBack }: { active: boolean; onBack:
                         <View style={styles.categoryRow}>
                           <View style={[styles.dot, { backgroundColor: category?.color ?? COLOR.muted }]} />
                           <ThemedText style={styles.categoryName} numberOfLines={1}>{category?.name ?? "Uncategorized"}</ThemedText>
-                          <ThemedText style={styles.categoryAmount}>{money(amount)}</ThemedText>
+                          <ThemedText style={styles.categoryAmount}>{formatAmount(amount)}</ThemedText>
                           <ThemedText style={styles.caption}>{Math.round(share)}%</ThemedText>
                         </View>
                         <View style={styles.categoryTrack}><View style={{ width: `${share}%`, height: 4, borderRadius: 2, backgroundColor: category?.color ?? COLOR.muted }} /></View>
@@ -222,8 +208,6 @@ const styles = StyleSheet.create({
   selectedFilter: { backgroundColor: COLOR.primary },
   filterText: { fontSize: 12, color: COLOR.muted },
   selectedText: { color: COLOR.onPrimary, fontWeight: "600" },
-  currencies: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  currency: { paddingHorizontal: 12, paddingVertical: 10, backgroundColor: COLOR.surface, borderRadius: 6 },
   summary: { gap: 6 },
   card: { gap: 20 },
   sectionHeading: { gap: 6 },

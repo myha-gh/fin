@@ -88,7 +88,7 @@ class PaymentParserTest {
     assertEquals("invalid_amount", PaymentParser.inspect("You paid €1.23.45").reason)
     assertEquals("unrecognized_format", PaymentParser.inspect("Google Wallet\n€12.50").reason)
     listOf("Offer\n€12.50", "Card balance\n€12.50", "You paid €12.50 at Cafe pending", "You paid €12.50 at Cafe cashback offer",
-      "You paid €12.50 at Shop-24, refunded", "You paid €12.50 and USD 12.50",
+      "You paid €12.50 at Shop-24, refunded", "You paid €12.50 and €15.00 and USD 12.50",
       "Payment requested\nCHF 12.50", "Google Wallet\nВозврат 12,50 €", "Оплата 12,50 € не выполнена", "Покупка 12,50 € отклонена",
       "Paiement effectué 12,50 € remboursement", "You paid -12,50 EUR")
       .forEach { assertNull(it, PaymentParser.parse(it)) }
@@ -99,5 +99,15 @@ class PaymentParserTest {
       "You paid €12.50. Cashback offer!", "You paid €12.50, refunded",
       "You paid €12.50, total €15.00", "Card balance €12.50", "€12.50 at Cafe pending", "Card balance €12.50 at Cafe", "You paid -€12.50",
       "You paid €0.00", "You paid €1.23.45", "You paid €1,234.567", "You paid at Cafe").forEach { assertNull(it, PaymentParser.parse(it)) }
+  }
+
+  @Test fun capturesOnlyEurAmounts() {
+    assertEquals(PaymentParser.Capture(true, 12.5), PaymentParser.capture("You paid €12.50 at Cafe"))
+    assertEquals(PaymentParser.Capture(true, 9.2), PaymentParser.capture("You paid \$10.00 (€9.20) at Cafe"))
+    assertEquals(PaymentParser.Capture(true, 12.5), PaymentParser.capture("You paid €12.50 and USD 12.50"))
+    assertEquals(PaymentParser.Capture(true, null, "no_eur_amount"), PaymentParser.capture("You paid CHF 12.50 at Cafe"))
+    assertEquals(PaymentParser.Capture(true, null, "no_amount"), PaymentParser.capture("You paid at Cafe"))
+    assertFalse(PaymentParser.capture("Payment declined €12.50").captured)
+    assertFalse(PaymentParser.capture("Google Wallet\nCard added").captured)
   }
 }

@@ -22,7 +22,6 @@ export const styles = StyleSheet.create({
   statusDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: COLOR.muted },
   totalRow: { flexDirection: "row", alignItems: "baseline", gap: 10 },
   total: { fontSize: 32, fontWeight: "400", color: "#C4C4C8", letterSpacing: -1, fontVariant: ["tabular-nums"] },
-  currency: { fontSize: 14, color: COLOR.muted },
   section: { gap: 8 },
   sectionTitle: { fontSize: 16, fontWeight: "500", letterSpacing: -0.3 },
   categoryGrid: { flexDirection: "row", flexWrap: "wrap", columnGap: 8, rowGap: 12 },

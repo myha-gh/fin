@@ -3,8 +3,8 @@ import { PermissionsAndroid, Platform } from "react-native";
 
 export interface PaymentDraft {
   id: string;
-  amount: number;
-  currency: string;
+  /** Null when the notification had no readable EUR amount; the user enters it by hand. */
+  amount: number | null;
   date: string;
   description: string;
 }
@@ -40,8 +40,8 @@ export const googlePay = {
   pending: (): PaymentDraft[] => (native?.getPending() ?? []).flatMap((raw) => {
     try {
       const payment = JSON.parse(raw);
-      return typeof payment.id === "string" && Number.isFinite(payment.amount) && payment.amount > 0
-        && typeof payment.currency === "string" && typeof payment.description === "string"
+      const amountOk = payment.amount == null || (Number.isFinite(payment.amount) && payment.amount > 0);
+      return typeof payment.id === "string" && amountOk && typeof payment.description === "string"
         && !Number.isNaN(Date.parse(payment.date)) ? [payment as PaymentDraft] : [];
     } catch { return []; }
   }),

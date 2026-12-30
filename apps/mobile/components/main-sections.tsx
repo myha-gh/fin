@@ -45,15 +45,10 @@ export function MainOverview({
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
-  const totals = useMemo(() => expenses.reduce<Record<string, number>>((result, expense) => {
+  const total = useMemo(() => expenses.reduce((sum, expense) => {
     const date = parseExpenseDate(expense.date);
-    if (date.getFullYear() !== year || date.getMonth() !== month) return result;
-    const currency = expense.currency ?? "";
-    result[currency] = (result[currency] ?? 0) + expense.amount;
-    return result;
-  }, Object.create(null)), [expenses, year, month]);
-  const totalEntries = Object.entries(totals);
-  const displayedTotals: [string, number][] = totalEntries.length ? totalEntries : [["", 0]];
+    return date.getFullYear() === year && date.getMonth() === month ? sum + expense.amount : sum;
+  }, 0), [expenses, year, month]);
 
   return (
     <View style={styles.overview} onLayout={(event) => onHeightChange(event.nativeEvent.layout.height)}>
@@ -75,12 +70,9 @@ export function MainOverview({
             </ThemedText>
           </View>
         </View>
-        {displayedTotals.map(([currency, total]) => (
-          <View key={currency} style={styles.totalRow}>
-            {!!currency && <ThemedText style={styles.currency}>{currency}</ThemedText>}
-            <ThemedText style={styles.total}>{formatAmount(total, currency)}</ThemedText>
-          </View>
-        ))}
+        <View style={styles.totalRow}>
+          <ThemedText style={styles.total}>{formatAmount(total)}</ThemedText>
+        </View>
       </View>
 
       <PaymentStack payments={payments} onReview={onReviewPayment} onDismiss={onDismissPayment} />
@@ -164,7 +156,7 @@ export function RecentExpenses({ expenses, categories, onEdit, onDelete }: Recen
                 {items.map((expense) => {
                   const category = categoriesById.get(expense.categoryId);
                   const categoryName = category?.name ?? "Uncategorized";
-                  const amount = `${expense.currency ? `${expense.currency} ` : ""}${formatAmount(expense.amount, expense.currency)}`;
+                  const amount = formatAmount(expense.amount);
                   return (
                     <SwipeableRow key={expense.id} open={openId === expense.id}
                       onOpenChange={(open) => setOpenId(open ? expense.id : undefined)}

@@ -119,19 +119,19 @@ class PaymentNotificationListener : NotificationListenerService() {
       outcome("source_filtered")
       return
     }
-    val result = PaymentParser.inspect(description)
-    val parsed = result.payment ?: run {
+    val result = PaymentParser.capture(description)
+    if (!result.captured) {
       PaymentStore.recordEvent(this, sbn.postTime, result.reason ?: "unrecognized_format")
       outcome(result.reason ?: "unrecognized_format")
       return
     }
     // Stable across notification updates; changed amounts under the same key are distinct.
-    val source = "${sbn.key}|${sbn.notification.`when`}|${parsed.first}|${parsed.second}"
+    val source = "${sbn.key}|${sbn.notification.`when`}|${result.amount ?: "none"}"
     val id = MessageDigest.getInstance("SHA-256").digest(source.toByteArray()).joinToString("") { "%02x".format(it) }
-    val payment = JSONObject().put("id", id).put("amount", parsed.first).put("currency", parsed.second)
+    val payment = JSONObject().put("id", id).put("amount", result.amount ?: JSONObject.NULL)
       .put("date", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(sbn.postTime))).put("description", description)
     if (PaymentStore.add(this, payment)) {
-      PaymentStore.recordEvent(this, sbn.postTime, "payment_saved")
+      PaymentStore.recordEvent(this, sbn.postTime, if (result.amount == null) "payment_saved_${result.reason}" else "payment_saved")
       PaymentStore.recordCapture(this)
       outcome("payment_saved", mapOf("payment_id" to id))
       postReminder(payment, trace)
@@ -176,7 +176,8 @@ class PaymentNotificationListener : NotificationListenerService() {
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(android.R.drawable.ic_menu_edit)
       .setContentTitle("Google Pay payment saved")
-      .setContentText("${payment.getString("currency")} ${payment.getDouble("amount")} · Tap to review and choose a category")
+      .setContentText(if (payment.isNull("amount")) "Amount not found · Tap to enter it and choose a category"
+        else "%.2f · Tap to review and choose a category".format(java.util.Locale.ROOT, payment.getDouble("amount")))
       .setContentIntent(open).addAction(android.R.drawable.ic_input_add, "Review payment", open)
       .setPriority(NotificationCompat.PRIORITY_HIGH).setOnlyAlertOnce(true).setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build()
     try {

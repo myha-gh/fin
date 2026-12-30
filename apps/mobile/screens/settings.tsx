@@ -13,12 +13,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const captureOutcomes: Record<string, string> = {
   payment_saved: "Payment saved for review.",
+  payment_saved_no_amount: "Payment saved without an amount: no EUR amount was found. Enter it when reviewing.",
+  payment_saved_no_eur_amount: "Payment saved without an amount: it was not in EUR. Enter the EUR amount when reviewing.",
   source_filtered: "Alert skipped: its source could not be identified as Google Pay or Wallet.",
   non_payment: "Alert skipped: it describes a balance, offer, refund, or an unsuccessful or incoming payment.",
-  no_amount: "Alert skipped: no readable supported currency amount was found.",
+  no_amount: "Alert skipped: no readable amount was found.",
   negative_amount: "Alert skipped: it contains a negative amount.",
   invalid_amount: "Alert skipped: its amount could not be read.",
-  ambiguous_amount: "Alert skipped: it contains different amounts or currencies.",
+  ambiguous_amount: "Alert skipped: it contains different amounts.",
   unrecognized_format: "Alert skipped: its payment wording or layout was not recognized.",
 };
 const reminderOutcomes: Record<string, string> = {

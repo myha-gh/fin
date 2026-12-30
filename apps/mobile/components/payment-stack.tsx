@@ -30,7 +30,9 @@ export default function PaymentStack({ payments, onReview, onDismiss }: {
       <View style={[styles.card, styles.front]}>
         <View style={styles.row}>
           <ThemedText style={styles.title}>Google Pay</ThemedText>
-          <ThemedText>{payment.currency} {formatAmount(payment.amount, payment.currency)}</ThemedText>
+          <ThemedText style={payment.amount == null ? styles.count : undefined}>
+            {payment.amount == null ? "Amount not found" : formatAmount(payment.amount)}
+          </ThemedText>
         </View>
         <ThemedText style={styles.description} numberOfLines={3}>{payment.description}</ThemedText>
         {payments.length > 1 && <ThemedText style={styles.count} accessibilityLiveRegion="polite">

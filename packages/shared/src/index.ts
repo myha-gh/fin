@@ -4,7 +4,7 @@ const id = z.string().min(1).max(200);
 export const categorySchema = z.object({ id, name: z.string().min(1).max(500), color: z.string().min(1).max(100) });
 export const expenseSchema = z.object({
   id, amount: z.number().positive().finite(), date: z.string().min(1).max(100), categoryId: id,
-  currency: z.string().max(10).optional(), sourcePaymentId: id.optional(),
+  sourcePaymentId: id.optional(),
 });
 export const kindSchema = z.enum(["categories", "expenses"]);
 export type Kind = z.infer<typeof kindSchema>;

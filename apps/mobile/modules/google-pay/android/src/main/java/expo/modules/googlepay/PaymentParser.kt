@@ -4,6 +4,12 @@ import java.util.Currency
 
 object PaymentParser {
   data class Result(val payment: Pair<Double, String>? = null, val reason: String? = null)
+  /**
+   * What the app stores: the EUR amount, or null when the alert is a payment
+   * without a readable EUR amount (the user enters it by hand). Not captured
+   * when [captured] is false; [reason] then explains the skip.
+   */
+  data class Capture(val captured: Boolean, val amount: Double? = null, val reason: String? = null)
 
   private val paid = Regex("\\b(paid|payment successful|payment complete[d]?|you spent|you sent|purchase(?: successful| at)|payment at|bezahlt|zahlung erfolgreich|zahlung bei|kauf bei|оплата|оплачено|покупка|вы заплатили|paiement effectué|vous avez payé)\\b", RegexOption.IGNORE_CASE)
   private val rejected = Regex("\\b(failed|declined|refund|refunded|received|request|requested|cashback|offer|pending|balance|fehlgeschlagen|abgelehnt|erstattung|erhalten|anfrage|ausstehend|guthaben|отклонено|отклонен[ао]?|отменен[ао]?|возврат|возвращено|получено|получен[ао]?|не выполнен[ао]?|ожидание|ожидает|кэшбэк|запрос|en attente|refusé|remboursé|remboursement|échoué|reçu|offre|solde)\\b", RegexOption.IGNORE_CASE)
@@ -27,8 +33,22 @@ object PaymentParser {
 
   fun parse(rawText: String): Pair<Double, String>? = inspect(rawText).payment
 
+  // The app only tracks EUR. Other currencies are still recognised so their
+  // numbers are not mistaken for prices, but they never become an amount.
+  fun capture(rawText: String): Capture {
+    val result = inspect(rawText)
+    result.payment?.let { (value, code) ->
+      return if (code == "EUR") Capture(true, value) else Capture(true, null, "no_eur_amount")
+    }
+    if (result.reason == "no_amount" && paid.containsMatchIn(normalize(rawText))) return Capture(true, null, "no_amount")
+    return Capture(false, reason = result.reason)
+  }
+
+  private fun normalize(rawText: String) =
+    rawText.replace('\u202f', ' ').replace('\u00a0', ' ').replace(Regex("[\\u200e\\u200f\\u061c]"), "")
+
   fun inspect(rawText: String): Result {
-    val text = rawText.replace('\u202f', ' ').replace('\u00a0', ' ').replace(Regex("[\\u200e\\u200f\\u061c]"), "")
+    val text = normalize(rawText)
     val statusText = if (paid.containsMatchIn(text)) {
       merchant.replace(text) { match ->
         merchantNoun.replace(match.value) { noun ->
@@ -40,7 +60,9 @@ object PaymentParser {
     val matches = amount.findAll(text).toList()
     if (matches.isEmpty()) return Result(reason = "no_amount")
     if (matches.any { text.substring(0, it.range.first).trimEnd().endsWith('-') }) return Result(reason = "negative_amount")
-    val payments = matches.map { readAmount(it) ?: return Result(reason = "invalid_amount") }.distinct()
+    val read = matches.map { readAmount(it) ?: return Result(reason = "invalid_amount") }
+    // "$10.00 (€9.20)": a EUR amount beside a foreign one is the one charged.
+    val payments = read.filter { it.second == "EUR" }.ifEmpty { read }.distinct()
     if (payments.size != 1) return Result(reason = "ambiguous_amount")
     if (!paid.containsMatchIn(text)) {
       val match = matches.first()

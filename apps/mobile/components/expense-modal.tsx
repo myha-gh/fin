@@ -1,5 +1,5 @@
 import { evaluateAmount, hasOperator, isValidExpressionInput } from "@/utils/math-expression";
-import { amountFractionDigits, formatAmount } from "@/utils/money";
+import { AMOUNT_FRACTION_DIGITS as fractionDigits, formatAmount } from "@/utils/money";
 import { Category, Expense } from "@/types/entities";
 import { COLOR } from "@/constants/tokens";
 import React, { useEffect, useRef, useState } from "react";
@@ -46,7 +46,6 @@ function ExpenseModal({
   const [amountText, setAmountText] = useState(() => expense.amount === 0 ? "" : expense.amount.toString());
 
   const amountInputRef = useRef<TextInput>(null);
-  const fractionDigits = amountFractionDigits(localExpense.currency);
 
   const updateAmountText = (text: string) => {
     if (!isValidExpressionInput(text, fractionDigits)) return;
@@ -100,7 +99,7 @@ function ExpenseModal({
         </View>
       )}
       <View style={styles.field}>
-        <ThemedText style={styles.label}>Amount {localExpense.currency ? `(${localExpense.currency})` : ""}</ThemedText>
+        <ThemedText style={styles.label}>Amount</ThemedText>
         <ThemedInput
           accessibilityLabel="Amount"
           style={styles.input}
@@ -125,7 +124,7 @@ function ExpenseModal({
           </Pressable>
         </View>
         {showResult && (
-          <ThemedText style={calc.result}>= {formatAmount(localExpense.amount, localExpense.currency)}</ThemedText>
+          <ThemedText style={calc.result}>= {formatAmount(localExpense.amount)}</ThemedText>
         )}
       </View>
       <View style={styles.field}>

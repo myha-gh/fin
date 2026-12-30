@@ -82,7 +82,6 @@ class PaymentCaptureTest {
     listener.onNotificationPosted(alert())
     val payment = PaymentStore.pending(listener).single()
     assertEquals(12.50, payment.getDouble("amount"), 0.0)
-    assertEquals("EUR", payment.getString("currency"))
     assertTrue(payment.getBoolean("notified"))
     assertEquals(1, shadowOf(manager).allNotifications.size)
     val notification = shadowOf(manager).allNotifications.single()
@@ -100,7 +99,6 @@ class PaymentCaptureTest {
     listener.onListenerConnected()
     val payment = PaymentStore.pending(listener).single()
     assertEquals(12.5, payment.getDouble("amount"), 0.0)
-    assertEquals("EUR", payment.getString("currency"))
     assertTrue(payment.getBoolean("notified"))
     assertEquals(1, shadowOf(manager).allNotifications.size)
     assertEquals(listOf("payment_saved", "duplicate"), events
@@ -166,9 +164,8 @@ class PaymentCaptureTest {
   }
 
   @Test fun capturesMerchantLayoutFromUnbrandedPlayServicesChannel() {
-    listener.onNotificationPosted(alert(channel = "payments", title = "Shop-24", text = "CHF 12.50"))
+    listener.onNotificationPosted(alert(channel = "payments", title = "Shop-24", text = "EUR 12.50"))
     val payment = PaymentStore.pending(listener).single()
-    assertEquals("CHF", payment.getString("currency"))
     assertEquals(12.5, payment.getDouble("amount"), 0.0)
     assertEquals("payment_saved", PaymentStore.diagnostics(listener)["lastOutcome"])
     assertEquals("posted", PaymentStore.diagnostics(listener)["lastReminderOutcome"])
@@ -310,4 +307,14 @@ class PaymentCaptureTest {
     assertEquals(1, shadowOf(manager).allNotifications.size)
   }
 
+
+  @Test fun savesForeignCurrencyPaymentWithoutAmount() {
+    listener.onNotificationPosted(alert(channel = "payments", title = "Shop-24", text = "CHF 12.50"))
+    val payment = PaymentStore.pending(listener).single()
+    assertTrue(payment.isNull("amount"))
+    assertFalse(payment.has("currency"))
+    assertEquals("payment_saved_no_eur_amount", PaymentStore.diagnostics(listener)["lastOutcome"])
+    val text = shadowOf(manager).allNotifications.single().extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+    assertTrue(text, text.startsWith("Amount not found"))
+  }
 }

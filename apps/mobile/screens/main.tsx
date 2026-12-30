@@ -99,8 +99,8 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
     setScannedReceipt(false);
     setPaymentDescription(payment.description);
     setExpense({
-      id: uuid(), amount: payment.amount, date: payment.date,
-      currency: payment.currency, sourcePaymentId: payment.id, categoryId: "",
+      id: uuid(), amount: payment.amount ?? 0, date: payment.date,
+      sourcePaymentId: payment.id, categoryId: "",
     });
     setShowExpenseModal(true);
   };
@@ -117,7 +117,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
       setPaymentDescription(`Scanned on this phone (${draft.confidence} confidence). ${found || "No total found."} Check before saving.`);
       setExpense({
         id: uuid(), amount: draft.amount ?? 0, date: draft.date ?? new Date().toISOString(),
-        currency: draft.currency, categoryId: "",
+        categoryId: "",
       });
       setShowExpenseModal(true);
     } catch (error) {

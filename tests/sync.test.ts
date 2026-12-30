@@ -25,7 +25,7 @@ function client(filename = ":memory:") {
 
 test("backups round trip all fields, queue imports for sync, and preserve edits and deletions", () => {
   const a = client(); const b = client(); const server = createSyncStore(":memory:");
-  const expense = { id: "backup-expense", amount: 12.5, date: "2026-10-13T10:00:00.000Z", categoryId: category.id, currency: "EUR", sourcePaymentId: "payment-backup" };
+  const expense = { id: "backup-expense", amount: 12.5, date: "2026-10-13T10:00:00.000Z", categoryId: category.id, sourcePaymentId: "payment-backup" };
   try {
     a.repository.upsert("categories", category);
     a.repository.upsert("expenses", expense);
@@ -90,7 +90,7 @@ test("offline writes and outbox survive restart, migrate once, and sync to a sec
   let a = client(join(directory, "local.db"));
   try {
     a.repository.migrateLegacy([{ kind: "categories", entities: [category] }]);
-    a.repository.upsert("expenses", { id: "expense", amount: 4.5, date: "2026-01-01", categoryId: category.id, currency: "EUR" });
+    a.repository.upsert("expenses", { id: "expense", amount: 4.5, date: "2026-01-01", categoryId: category.id });
     assert.equal(a.repository.pendingCount(), 2);
     a.close();
     a = client(join(directory, "local.db"));
@@ -124,7 +124,7 @@ test("lost responses retry idempotently; edits during requests remain visible an
 
 test("expense edits replace the original record and sync while preserving payment metadata", () => {
   const a = client(); const b = client(); const server = createSyncStore(":memory:");
-  const expense = { id: "editable-expense", amount: 10, date: "2026-10-13T10:00:00.000Z", categoryId: category.id, currency: "EUR", sourcePaymentId: "editable-payment" };
+  const expense = { id: "editable-expense", amount: 10, date: "2026-10-13T10:00:00.000Z", categoryId: category.id, sourcePaymentId: "editable-payment" };
   const edited = { ...expense, amount: 24.5, date: "2026-10-14T12:30:00.000Z", categoryId: "travel" };
   try {
     a.repository.upsert("categories", category);
