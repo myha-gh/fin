@@ -30,6 +30,7 @@ export const styles = StyleSheet.create({
   categoryMarker: { width: 28, height: 28, borderRadius: 10, backgroundColor: COLOR.elevated, alignItems: "center", justifyContent: "center" },
   categoryLabel: { width: "100%", height: 30, justifyContent: "flex-start" },
   categoryDot: { width: 8, height: 8, borderRadius: 3 },
+  favouriteBadge: { position: "absolute", top: -4, right: -4, width: 14, height: 14, borderRadius: 7, backgroundColor: COLOR.surface, alignItems: "center", justifyContent: "center" },
   categoryName: { fontSize: 12, lineHeight: 15, fontWeight: "500", textAlign: "center" },
   newCategory: { backgroundColor: "transparent" },
   count: { fontSize: 11, color: COLOR.muted, backgroundColor: COLOR.surface, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 5 },

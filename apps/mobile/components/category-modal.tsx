@@ -24,9 +24,10 @@ interface ModalProps extends RNModalProps {
   onClose: () => void;
   onSave: (expense: Category) => void;
   category: Category;
+  editing?: boolean;
 }
 
-function CategoryModal({ category, onSave, showModal, ...props }: ModalProps) {
+function CategoryModal({ category, onSave, showModal, editing = false, ...props }: ModalProps) {
   const [localCategory, setLocalCategory] = useState<Category>(category);
   const [customColor, setCustomColor] = useState(false);
   const [savedCustomColor, setSavedCustomColor] = useState<string | null>(() =>
@@ -66,7 +67,7 @@ function CategoryModal({ category, onSave, showModal, ...props }: ModalProps) {
   };
 
   return (
-    <Sheet showModal={showModal} {...props} title="Add category">
+    <Sheet showModal={showModal} {...props} title={editing ? "Edit category" : "Add category"}>
       <View style={styles.field}>
         <ThemedText style={styles.label}>Name</ThemedText>
         <ThemedInput
@@ -116,6 +117,17 @@ function CategoryModal({ category, onSave, showModal, ...props }: ModalProps) {
           <ColorPicker giveColor={changeCustomColor} />
         </View>
       </View>
+      <Pressable accessibilityRole="switch" accessibilityLabel="Favourite"
+        accessibilityState={{ checked: !!localCategory.favoriteAt }}
+        onPress={() => setLocalCategory(({ favoriteAt, ...rest }) =>
+          favoriteAt ? rest : { ...rest, favoriteAt: new Date().toISOString() })}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}>
+        <Feather name="star" size={18} color={localCategory.favoriteAt ? COLOR.text : COLOR.muted} />
+        <ThemedText style={{ flex: 1 }}>Favourite</ThemedText>
+        <ThemedText style={{ color: COLOR.muted, fontSize: 12 }}>
+          {localCategory.favoriteAt ? "Shown first" : "Off"}
+        </ThemedText>
+      </Pressable>
       <Button disabled={!localCategory.name.trim() || localCategory.name.length > CATEGORY_NAME_MAX_LENGTH} style={styles.save} onPress={() => save(localCategory)}>
         <ThemedText style={styles.saveText}>Save</ThemedText>
       </Button>

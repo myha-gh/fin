@@ -1,3 +1,4 @@
+import AllCategoriesModal from "@/components/all-categories-modal";
 import CategoryModal from "@/components/category-modal";
 import ExpenseModal from "@/components/expense-modal";
 import ThemedText from "@/components/ui/themed-text";
@@ -11,6 +12,7 @@ import { BlurTargetView, BlurView } from "expo-blur";
 import * as Linking from "expo-linking";
 import { useEffect, useRef, useState } from "react";
 import { useExpenseSheet } from "@/hooks/use-expense-sheet";
+import { orderAllCategories } from "@/utils/category-order";
 import { MainOverview, RecentExpenses } from "@/components/main-sections";
 import { styles } from "./main-styles";
 import {
@@ -49,9 +51,12 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
   const [scannedReceipt, setScannedReceipt] = useState(false);
   const scanningRef = useRef(false);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [editingCategory, setEditingCategory] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
+  const dialogOpen = showExpenseModal || showCategoryModal || showAllCategories;
   useEffect(() => {
-    onDialogOpenChange?.(showExpenseModal || showCategoryModal);
-  }, [onDialogOpenChange, showExpenseModal, showCategoryModal]);
+    onDialogOpenChange?.(dialogOpen);
+  }, [onDialogOpenChange, dialogOpen]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [category, setCategory] = useState<Category>({
     id: uuid(),
@@ -67,7 +72,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
     overviewHeight,
     viewportHeight,
     sheetPeekHeight + insets.bottom,
-    showExpenseModal || showCategoryModal,
+    dialogOpen,
   );
 
   const overviewOverflows = viewportHeight > 0 && sheetPeekHeight > 0
@@ -170,13 +175,36 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
   };
 
   const showCategoryModalFunc = () => {
+    setShowAllCategories(false);
+    setEditingCategory(false);
     setCategory({
       id: uuid(),
       color: getDefaultCategoryColor(categories, category.color),
       name: "",
+      createdAt: new Date().toISOString(),
     });
     setShowCategoryModal(true);
   };
+
+  const editCategory = (existing: Category) => {
+    setShowAllCategories(false);
+    setEditingCategory(true);
+    setCategory(existing);
+    setShowCategoryModal(true);
+  };
+
+  const toggleFavourite = async ({ favoriteAt, ...rest }: Category) => {
+    try {
+      await storageUpsert(StorageKeyKind.categories, favoriteAt ? rest : { ...rest, favoriteAt: new Date().toISOString() });
+      setCategories(await storageRead<Category[]>(StorageKeyKind.categories));
+    } catch { Alert.alert("Category was not saved", "Please try again."); }
+  };
+
+  const categoryMenu = (target: Category) => Alert.alert(target.name, undefined, [
+    { text: "Cancel", style: "cancel" },
+    { text: "Edit", onPress: () => editCategory(target) },
+    { text: target.favoriteAt ? "Unfavourite" : "Favourite", onPress: () => { void toggleFavourite(target); } },
+  ]);
 
   const addCategory = async (category: Category) => {
     if (!ready || savingRef.current) return;
@@ -265,7 +293,8 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
               onSettings={onSettings}
               onScanReceipt={receiptScanner.available ? scanReceipt : undefined}
               onNewExpense={showExpenseModalFunc}
-              onNewCategory={showCategoryModalFunc}
+              onCategoryMenu={categoryMenu}
+              onMoreCategories={() => setShowAllCategories(true)}
               onReviewPayment={reviewPayment}
               onDismissPayment={(id) => {
                 googlePay.dismiss(id);
@@ -322,10 +351,22 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
         key={`${category.id}:${showCategoryModal}`}
         showModal={showCategoryModal}
         category={category}
+        editing={editingCategory}
         onClose={() => {
           setShowCategoryModal(false);
         }}
         onSave={addCategory}
+      />
+      <AllCategoriesModal
+        showModal={showAllCategories}
+        categories={categories}
+        onClose={() => setShowAllCategories(false)}
+        onSelect={(selected) => {
+          setShowAllCategories(false);
+          showExpenseModalFunc(selected.id);
+        }}
+        onCategoryMenu={categoryMenu}
+        onNewCategory={showCategoryModalFunc}
       />
       <ExpenseModal
         key={`${expense.id}:${showExpenseModal}`}
@@ -334,7 +375,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
           setShowExpenseModal(false);
         }}
         expense={expense}
-        categories={editingExpense || scannedReceipt || expense.sourcePaymentId ? categories : undefined}
+        categories={editingExpense || scannedReceipt || expense.sourcePaymentId ? orderAllCategories(categories) : undefined}
         description={paymentDescription}
         editing={editingExpense}
         onSave={saveExpense}

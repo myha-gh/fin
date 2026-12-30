@@ -7,13 +7,12 @@ import { COLOR } from "@/constants/tokens";
 import type { PaymentDraft } from "@/integrations/google-pay";
 import type { Category, Expense } from "@/types/entities";
 import { styles } from "@/screens/main-styles";
+import { homeCategories } from "@/utils/category-order";
+import CategoryGrid from "./category-grid";
 import PaymentStack from "./payment-stack";
 import SwipeableRow from "./swipeable-row";
 import ThemedText from "./ui/themed-text";
 import { TopBar, TopBarButton } from "./ui/top-bar";
-
-const CATEGORY_COLUMNS = 4;
-const CATEGORY_GAP = 8;
 
 function formatExpenseDate(value: string) {
   const date = new Date(value);
@@ -29,19 +28,16 @@ type OverviewProps = {
   onSettings?: () => void;
   onScanReceipt?: () => void;
   onNewExpense: (categoryId: string) => void;
-  onNewCategory: () => void;
+  onCategoryMenu: (category: Category) => void;
+  onMoreCategories: () => void;
   onReviewPayment: (payment: PaymentDraft) => void;
   onDismissPayment: (id: string) => void;
 };
 
 export function MainOverview({
   categories, expenses, payments, onHeightChange, onAnalytics, onSettings, onScanReceipt,
-  onNewExpense, onNewCategory, onReviewPayment, onDismissPayment,
+  onNewExpense, onCategoryMenu, onMoreCategories, onReviewPayment, onDismissPayment,
 }: OverviewProps) {
-  const [gridWidth, setGridWidth] = useState(0);
-  const categoryWidth = gridWidth > 0
-    ? (gridWidth - (CATEGORY_COLUMNS - 1) * CATEGORY_GAP) / CATEGORY_COLUMNS
-    : "23%" as const;
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -49,6 +45,7 @@ export function MainOverview({
     const date = parseExpenseDate(expense.date);
     return date.getFullYear() === year && date.getMonth() === month ? sum + expense.amount : sum;
   }, 0), [expenses, year, month]);
+  const shownCategories = useMemo(() => homeCategories(categories, expenses), [categories, expenses]);
 
   return (
     <View style={styles.overview} onLayout={(event) => onHeightChange(event.nativeEvent.layout.height)}>
@@ -81,31 +78,10 @@ export function MainOverview({
         <View style={styles.sectionRow}>
           <ThemedText style={styles.sectionTitle}>Categories</ThemedText>
         </View>
-        <View style={styles.categoryGrid} onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}>
-          {categories.map((category) => (
-            <Pressable key={category.id} accessibilityRole="button"
-              accessibilityLabel={`Add expense to ${category.name}`}
-              onPress={() => onNewExpense(category.id)}
-              style={({ pressed }) => [styles.category, { width: categoryWidth }, pressed && styles.categoryPressed]}>
-              <View style={styles.categoryMarker}>
-                <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
-              </View>
-              <View style={styles.categoryLabel}>
-                <ThemedText style={styles.categoryName} numberOfLines={2}>{category.name}</ThemedText>
-              </View>
-            </Pressable>
-          ))}
-          <Pressable accessibilityRole="button" accessibilityLabel="Create category"
-            onPress={onNewCategory}
-            style={({ pressed }) => [styles.category, styles.newCategory, { width: categoryWidth }, pressed && styles.categoryPressed]}>
-            <View style={styles.categoryMarker}>
-              <Feather name="plus" size={16} color={COLOR.muted} />
-            </View>
-            <View style={styles.categoryLabel}>
-              <ThemedText style={[styles.categoryName, { color: COLOR.muted }]}>New</ThemedText>
-            </View>
-          </Pressable>
-        </View>
+        <CategoryGrid categories={shownCategories}
+          onPress={(category) => onNewExpense(category.id)}
+          onLongPress={onCategoryMenu}
+          action={{ icon: "grid", label: "More", accessibilityLabel: "Show all categories", onPress: onMoreCategories }} />
       </View>
     </View>
   );

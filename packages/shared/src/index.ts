@@ -1,7 +1,11 @@
 import { z } from "zod";
 
 const id = z.string().min(1).max(200);
-export const categorySchema = z.object({ id, name: z.string().min(1).max(500), color: z.string().min(1).max(100) });
+const timestamp = z.string().min(1).max(100);
+export const categorySchema = z.object({
+  id, name: z.string().min(1).max(500), color: z.string().min(1).max(100),
+  createdAt: timestamp.optional(), favoriteAt: timestamp.optional(),
+});
 export const expenseSchema = z.object({
   id, amount: z.number().positive().finite(), date: z.string().min(1).max(100), categoryId: id,
   sourcePaymentId: id.optional(),

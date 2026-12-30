@@ -12,7 +12,9 @@ An offline expense tracker in an npm workspaces monorepo. Requires Node.js 22+.
   lives in `hooks/use-screen-pager.ts`.
 - `screens/main.tsx` owns expense, category, and payment actions. Its display
   sections live in `components/main-sections.tsx`, and sheet gestures live in
-  `hooks/use-expense-sheet.ts`.
+  `hooks/use-expense-sheet.ts`. The home grid shows starred categories, then
+  recently used ones, then **More** (all categories and **New**); the order lives
+  in `utils/category-order.ts`. Long-press a category to star or edit it.
 - Fin tracks one currency, EUR, and stores no currency on expenses.
 - `utils/analytics-summary.ts` calculates the period totals and chart data
   shown by `screens/analytics.tsx`.
