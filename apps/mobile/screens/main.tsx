@@ -18,6 +18,7 @@ import {
   Animated,
   AppState,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -36,6 +37,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
   const blurTarget = useRef<View>(null);
   const [viewportHeight, setViewportHeight] = useState(0);
   const [overviewHeight, setOverviewHeight] = useState(0);
+  const [sheetPeekHeight, setSheetPeekHeight] = useState(0);
   const [payments, setPayments] = useState<PaymentDraft[]>([]);
   const [paymentDescription, setPaymentDescription] = useState<string>();
   const paymentUrl = Linking.useURL();
@@ -64,8 +66,13 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
   } = useExpenseSheet(
     overviewHeight,
     viewportHeight,
+    sheetPeekHeight + insets.bottom,
     showExpenseModal || showCategoryModal,
   );
+
+  const overviewOverflows = viewportHeight > 0 && sheetPeekHeight > 0
+    && overviewHeight + sheetPeekHeight + insets.bottom > viewportHeight;
+  const OverviewContainer = overviewOverflows ? ScrollView : View;
 
   const [expense, setExpense] = useState<Expense>({
     id: uuid(),
@@ -236,8 +243,12 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
       <View style={styles.viewport}
         onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
       >
-        {/* The overview has no vertical scroll surface. Only the expense sheet moves. */}
-        <View style={styles.content}>
+        {/* The overview only scrolls when it is too tall to fit above the collapsed
+            sheet (small screens, several payment cards); otherwise only the sheet moves. */}
+        <OverviewContainer style={styles.content} {...(overviewOverflows ? {
+          showsVerticalScrollIndicator: false,
+          contentContainerStyle: { paddingBottom: sheetPeekHeight + insets.bottom },
+        } : {})}>
           {/* Include the status-bar inset in both the target and blur without moving the overview. */}
           <BlurTargetView ref={blurTarget} style={{
             marginTop: -insets.top,
@@ -277,7 +288,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
               }) },
             ]}
           />
-        </View>
+        </OverviewContainer>
         <Animated.View ref={expenseSheet} testID="recent-expenses" {...sheetTouchHandlers} {...sheetGesture.panHandlers}
           style={[styles.expenseSheet, { height: viewportHeight, transform: [{ translateY: Animated.subtract(sheetTravel, scrollY) }] }]}>
           <Pressable
@@ -285,6 +296,7 @@ export default function Main({ onSettings, onAnalytics, onDialogOpenChange }: {
             accessibilityLabel={expensesExpanded ? "Close expenses" : "Open expenses"}
             accessibilityState={{ expanded: expensesExpanded }}
             {...headerTouchHandlers}
+            onLayout={(event) => setSheetPeekHeight(event.nativeEvent.layout.height)}
             onPress={() => settleSheet(!expensesExpanded)}
             style={({ pressed }) => [styles.sheetHeader, pressed && { opacity: 0.7 }]}
           >

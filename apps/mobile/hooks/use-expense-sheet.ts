@@ -3,14 +3,18 @@ import {
   Animated, BackHandler, NativeScrollEvent, NativeSyntheticEvent, PanResponder, Platform, ScrollView, View,
 } from "react-native";
 
-const MIN_VISIBLE_OVERVIEW_HEIGHT = 100;
 const DRAG_THRESHOLD = 10;
 const FLING_VELOCITY = 0.5;
 // How far (ms of velocity) a hand-driven list scroll keeps gliding after release.
 const LIST_GLIDE = 300;
 
-export function useExpenseSheet(overviewHeight: number, viewportHeight: number, dialogOpen: boolean) {
-  const sheetTravel = Math.max(0, Math.min(overviewHeight, viewportHeight - MIN_VISIBLE_OVERVIEW_HEIGHT));
+/**
+ * `collapsedHeight` is how much of the sheet stays visible when collapsed (its
+ * header plus the bottom inset). The sheet rests just below the overview, but
+ * never lower than that, so it covers the overview only when it cannot fit.
+ */
+export function useExpenseSheet(overviewHeight: number, viewportHeight: number, collapsedHeight: number, dialogOpen: boolean) {
+  const sheetTravel = Math.max(0, Math.min(overviewHeight, viewportHeight - collapsedHeight));
   const [scrollY] = useState(() => new Animated.Value(0));
   const [expensesExpanded, setExpensesExpanded] = useState(false);
   const expenseSheet = useRef<View>(null);
