@@ -1,16 +1,14 @@
 import { formatAmount } from "@/utils/money";
 import { parseExpenseDate } from "@/utils/analytics-summary";
-import { useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { useMemo } from "react";
+import { View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { COLOR } from "@/constants/tokens";
-import type { PaymentDraft } from "@/integrations/google-pay";
 import type { Category, Expense } from "@/types/entities";
 import { styles } from "@/screens/main-styles";
 import { homeCategories } from "@/utils/category-order";
 import CategoryGrid from "./category-grid";
-import PaymentStack from "./payment-stack";
-import SwipeableRow from "./swipeable-row";
+import TapPressable from "./ui/tap-pressable";
 import ThemedText from "./ui/themed-text";
 import { TopBar, TopBarButton } from "./ui/top-bar";
 
@@ -19,36 +17,14 @@ function formatExpenseDate(value: string) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 }
 
-type OverviewProps = {
-  categories: Category[];
-  expenses: Expense[];
-  payments: PaymentDraft[];
-  onHeightChange: (height: number) => void;
+/** Stays pinned while the month total and expenses scroll beneath it. */
+export function MainHeader({ onAnalytics, onSettings, onScanReceipt }: {
   onAnalytics?: () => void;
   onSettings?: () => void;
   onScanReceipt?: () => void;
-  onNewExpense: (categoryId: string) => void;
-  onCategoryMenu: (category: Category) => void;
-  onMoreCategories: () => void;
-  onReviewPayment: (payment: PaymentDraft) => void;
-  onDismissPayment: (id: string) => void;
-};
-
-export function MainOverview({
-  categories, expenses, payments, onHeightChange, onAnalytics, onSettings, onScanReceipt,
-  onNewExpense, onCategoryMenu, onMoreCategories, onReviewPayment, onDismissPayment,
-}: OverviewProps) {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const total = useMemo(() => expenses.reduce((sum, expense) => {
-    const date = parseExpenseDate(expense.date);
-    return date.getFullYear() === year && date.getMonth() === month ? sum + expense.amount : sum;
-  }, 0), [expenses, year, month]);
-  const shownCategories = useMemo(() => homeCategories(categories, expenses), [categories, expenses]);
-
+}) {
   return (
-    <View style={styles.overview} onLayout={(event) => onHeightChange(event.nativeEvent.layout.height)}>
+    <View style={styles.header}>
       <TopBar actions={<>
         {onScanReceipt && <TopBarButton icon="camera" label="Scan receipt" onPress={onScanReceipt} />}
         <TopBarButton icon="bar-chart-2" label="Open analytics" onPress={onAnalytics} />
@@ -57,33 +33,51 @@ export function MainOverview({
         <ThemedText style={styles.brand}>FIN</ThemedText>
         <View style={styles.brandBadge} />
       </TopBar>
+    </View>
+  );
+}
 
-      <View style={styles.summary}>
-        <View style={styles.sectionRow}>
-          <View style={styles.monthBadge}>
-            <View style={styles.statusDot} />
-            <ThemedText style={styles.smallLabel}>
-              {new Date().toLocaleString("default", { month: "long", year: "numeric" })}
-            </ThemedText>
-          </View>
-        </View>
-        <View style={styles.totalRow}>
-          <ThemedText style={styles.total}>{formatAmount(total)}</ThemedText>
+export function MonthSummary({ expenses }: { expenses: Expense[] }) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const total = useMemo(() => expenses.reduce((sum, expense) => {
+    const date = parseExpenseDate(expense.date);
+    return date.getFullYear() === year && date.getMonth() === month ? sum + expense.amount : sum;
+  }, 0), [expenses, year, month]);
+
+  return (
+    <View style={styles.summary}>
+      <View style={styles.sectionRow}>
+        <View style={styles.monthBadge}>
+          <View style={styles.statusDot} />
+          <ThemedText style={styles.smallLabel}>
+            {new Date().toLocaleString("default", { month: "long", year: "numeric" })}
+          </ThemedText>
         </View>
       </View>
-
-      <PaymentStack payments={payments} onReview={onReviewPayment} onDismiss={onDismissPayment} />
-
-      <View style={styles.section}>
-        <View style={styles.sectionRow}>
-          <ThemedText style={styles.sectionTitle}>Categories</ThemedText>
-        </View>
-        <CategoryGrid categories={shownCategories}
-          onPress={(category) => onNewExpense(category.id)}
-          onLongPress={onCategoryMenu}
-          action={{ icon: "grid", label: "More", accessibilityLabel: "Show all categories", onPress: onMoreCategories }} />
+      <View style={styles.totalRow}>
+        <ThemedText style={styles.total}>{formatAmount(total)}</ThemedText>
       </View>
     </View>
+  );
+}
+
+/** One-tap category tiles for starting an expense. */
+export function CategoryDock({ categories, expenses, onNewExpense, onCategoryMenu, onNewCategory }: {
+  categories: Category[];
+  expenses: Expense[];
+  onNewExpense: (categoryId: string) => void;
+  onCategoryMenu: (category: Category) => void;
+  onNewCategory: () => void;
+}) {
+  const shownCategories = useMemo(() => homeCategories(categories, expenses), [categories, expenses]);
+
+  return (
+    <CategoryGrid roomy categories={shownCategories}
+      onPress={(category) => onNewExpense(category.id)}
+      onLongPress={onCategoryMenu}
+      action={{ icon: "plus", label: "New", accessibilityLabel: "Create category", onPress: onNewCategory }} />
   );
 }
 
@@ -91,11 +85,9 @@ type RecentExpensesProps = {
   expenses: Expense[];
   categories: Category[];
   onEdit: (expense: Expense) => void;
-  onDelete: (expense: Expense) => void;
 };
 
-export function RecentExpenses({ expenses, categories, onEdit, onDelete }: RecentExpensesProps) {
-  const [openId, setOpenId] = useState<string>();
+export function RecentExpenses({ expenses, categories, onEdit }: RecentExpensesProps) {
   const categoriesById = useMemo(
     () => new Map(categories.map((category) => [category.id, category])),
     [categories],
@@ -114,13 +106,17 @@ export function RecentExpenses({ expenses, categories, onEdit, onDelete }: Recen
   }, [expenses]);
 
   return (
-    <View style={styles.section}>
+    <View style={styles.recentExpenses}>
+      <View style={styles.sectionRow}>
+        <ThemedText accessibilityRole="header" style={styles.sectionTitle}>Recent expenses</ThemedText>
+        <ThemedText style={styles.count}>{expenses.length}</ThemedText>
+      </View>
       {expenses.length === 0 ? (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}><Feather name="list" size={20} color={COLOR.muted} /></View>
           <ThemedText style={styles.rowTitle}>A fresh start.</ThemedText>
           <ThemedText style={styles.emptyText}>
-            Your expenses will appear here. Start with a category above.
+            Your expenses will appear here. Start with a category below.
           </ThemedText>
         </View>
       ) : (
@@ -134,28 +130,18 @@ export function RecentExpenses({ expenses, categories, onEdit, onDelete }: Recen
                   const categoryName = category?.name ?? "Uncategorized";
                   const amount = formatAmount(expense.amount);
                   return (
-                    <SwipeableRow key={expense.id} open={openId === expense.id}
-                      onOpenChange={(open) => setOpenId(open ? expense.id : undefined)}
-                      onDelete={() => onDelete(expense)}
-                      deleteLabel={`Delete ${categoryName} expense, ${amount}, ${date}`}>
-                      <Pressable accessibilityRole="button"
-                        accessibilityLabel={`Edit ${categoryName} expense, ${amount}, ${date}`}
-                        accessibilityHint="Swipe left to delete"
-                        onPress={() => {
-                          // A tap on a swiped-open row only closes it.
-                          if (openId) setOpenId(undefined);
-                          else onEdit(expense);
-                        }}
-                        style={({ pressed }) => [styles.expenseRow, pressed && styles.categoryPressed]}>
-                        <View style={styles.expenseIcon}>
-                          <View style={[styles.categoryDot, { backgroundColor: category?.color ?? COLOR.muted }]} />
-                        </View>
-                        <View style={styles.expenseDetail}>
-                          <ThemedText style={styles.rowTitle} numberOfLines={1}>{categoryName}</ThemedText>
-                        </View>
-                        <ThemedText style={styles.amount}>{amount}</ThemedText>
-                      </Pressable>
-                    </SwipeableRow>
+                    <TapPressable key={expense.id} accessibilityRole="button"
+                      accessibilityLabel={`Edit ${categoryName} expense, ${amount}, ${date}`}
+                      onPress={() => onEdit(expense)}
+                      style={({ pressed }) => [styles.expenseRow, pressed && styles.categoryPressed]}>
+                      <View style={styles.expenseIcon}>
+                        <View style={[styles.categoryDot, { backgroundColor: category?.color ?? COLOR.muted }]} />
+                      </View>
+                      <View style={styles.expenseDetail}>
+                        <ThemedText style={styles.rowTitle} numberOfLines={1}>{categoryName}</ThemedText>
+                      </View>
+                      <ThemedText style={styles.amount}>{amount}</ThemedText>
+                    </TapPressable>
                   );
                 })}
               </View>

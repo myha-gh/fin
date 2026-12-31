@@ -5,7 +5,6 @@ import Main from "@/screens/main";
 import Settings from "@/screens/settings";
 import { COLOR } from "@/constants/tokens";
 import { useScreenPager, type Tab } from "@/hooks/use-screen-pager";
-import { swipeLock } from "@/utils/swipe-lock";
 
 export default function Index() {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -26,8 +25,6 @@ export default function Index() {
     <View style={styles.app}>
       <View style={styles.viewport}
         onLayout={(event) => setLayoutWidth(event.nativeEvent.layout.width)}
-        onTouchStartCapture={swipeLock.reset}
-        onPointerDownCapture={swipeLock.reset}
         {...panResponder.panHandlers}>
         <Animated.View style={[styles.pages, { width: width * 3, transform: [{ translateX }] }]}>
           <View {...pageProps("analytics")}>

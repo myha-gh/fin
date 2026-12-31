@@ -1,8 +1,9 @@
 import { COLOR } from "@/constants/tokens";
 import { Feather } from "@expo/vector-icons";
-import React, { useRef, useState } from "react";
-import { Keyboard, Pressable, StyleSheet, TextInput, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import { dialogStyles } from "./dialog-styles";
+import WheelSheet, { Wheel } from "./wheel-sheet";
 import ThemedText from "./themed-text";
 
 interface TimePickerProps {
@@ -27,65 +28,44 @@ export default function TimePicker({ value, label, open, onToggle }: TimePickerP
   );
 }
 
-export function TimePickerPanel({ value, onChange, onClose }: {
+const hours = Array.from({ length: 24 }, (_, i) => pad(i));
+const minutes = Array.from({ length: 60 }, (_, i) => pad(i));
+
+export function TimeWheelSheet({ value, onChange, onClose }: {
   value: Date;
   onChange: (date: Date) => void;
   onClose: () => void;
 }) {
-  const [hours, setHours] = useState(() => pad(value.getHours()));
-  const [minutes, setMinutes] = useState(() => pad(value.getMinutes()));
-  const minuteInput = useRef<TextInput>(null);
-  const valid = /^\d{1,2}$/.test(hours) && /^\d{1,2}$/.test(minutes) && Number(hours) < 24 && Number(minutes) < 60;
+  const [hour, setHour] = useState(value.getHours());
+  const [minute, setMinute] = useState(value.getMinutes());
+  const [reset, setReset] = useState(0);
+
+  const useCurrentTime = () => {
+    const now = new Date();
+    setHour(now.getHours());
+    setMinute(now.getMinutes());
+    // Recenter both lists at their new initial indices.
+    setReset(previous => previous + 1);
+  };
 
   const apply = () => {
-    if (!valid) return;
     const next = new Date(value);
-    next.setHours(Number(hours), Number(minutes), 0, 0);
-    Keyboard.dismiss();
+    next.setHours(hour, minute, 0, 0);
     onChange(next);
-    onClose();
   };
+
   return (
-    <View style={styles.panel}>
-      <View style={styles.header}>
-        <ThemedText style={styles.title}>Time (24h)</ThemedText>
-        <Pressable accessibilityRole="button" accessibilityLabel="Use current time" style={styles.now}
-          onPress={() => { const now = new Date(); setHours(pad(now.getHours())); setMinutes(pad(now.getMinutes())); }}>
-          <Feather name="clock" size={14} color={COLOR.text} />
-          <ThemedText style={{ fontSize: 12 }}>Now</ThemedText>
-        </Pressable>
+    <WheelSheet label="time" onClose={onClose} onApply={apply} toolbarAction={
+      <Pressable accessibilityRole="button" accessibilityLabel="Use current time" onPress={useCurrentTime} style={styles.now}>
+        <ThemedText>Now</ThemedText>
+      </Pressable>
+    }>
+      <View key={reset} style={styles.wheels}>
+        <Wheel label="Hours" items={hours} index={hour} onSelect={setHour} flex={1} />
+        <ThemedText accessible={false} style={styles.colon}>:</ThemedText>
+        <Wheel label="Minutes" items={minutes} index={minute} onSelect={setMinute} flex={1} />
       </View>
-      <View style={styles.columns}>
-        {[
-          { label: "Hours", value: hours, set: setHours, limit: 24 },
-          { label: "Minutes", value: minutes, set: setMinutes, limit: 60 },
-        ].map((field, index) => (
-          <React.Fragment key={field.label}>
-            {index === 1 && <ThemedText style={styles.colon}>:</ThemedText>}
-            <View style={styles.column}>
-              <TextInput ref={index === 1 ? minuteInput : undefined} accessibilityLabel={field.label} value={field.value}
-                keyboardType="number-pad" maxLength={2} selectTextOnFocus style={styles.numberInput}
-                placeholder={index === 0 ? "HH" : "MM"} placeholderTextColor={COLOR.muted}
-                returnKeyType={index === 0 ? "next" : "done"}
-                onChangeText={(text) => { if (/^\d{0,2}$/.test(text)) field.set(text); }}
-                onBlur={() => { if (field.value !== "" && Number(field.value) < field.limit) field.set(pad(Number(field.value))); }}
-                onSubmitEditing={() => index === 0 ? minuteInput.current?.focus() : apply()} />
-              <ThemedText style={styles.hint}>{field.label}</ThemedText>
-            </View>
-          </React.Fragment>
-        ))}
-      </View>
-      {!valid && <ThemedText accessibilityLiveRegion="polite" style={styles.hint}>Enter hours 00–23 and minutes 00–59.</ThemedText>}
-      <View style={styles.footer}>
-        <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); onClose(); }} style={styles.cancel}>
-          <ThemedText style={styles.hint}>Cancel</ThemedText>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Done, apply time" accessibilityState={{ disabled: !valid }}
-          disabled={!valid} onPress={apply} style={({ pressed }) => [styles.done, (!valid || pressed) && styles.pressed]}>
-          <ThemedText style={styles.doneText}>Done</ThemedText>
-        </Pressable>
-      </View>
-    </View>
+    </WheelSheet>
   );
 }
 
@@ -94,17 +74,7 @@ const styles = StyleSheet.create({
   triggerText: { flex: 1, fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
   active: { backgroundColor: COLOR.elevated },
   pressed: { opacity: 0.55 },
-  panel: { backgroundColor: COLOR.bg, borderRadius: 10, padding: 16, gap: 16 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  title: { fontSize: 14, fontWeight: "600" },
-  hint: { fontSize: 12, color: COLOR.muted },
-  columns: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  column: { flex: 1, gap: 8, alignItems: "center" },
-  colon: { fontSize: 32, color: COLOR.muted, lineHeight: 60 },
-  numberInput: { width: "100%", height: 60, padding: 0, color: COLOR.text, backgroundColor: COLOR.surface, borderRadius: 8, fontSize: 28, fontWeight: "600", textAlign: "center", fontVariant: ["tabular-nums"] },
-  footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 12 },
-  now: { minHeight: 40, flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 12, borderRadius: 7, backgroundColor: COLOR.elevated },
-  cancel: { minHeight: 44, paddingHorizontal: 12, justifyContent: "center" },
-  done: { minHeight: 44, backgroundColor: COLOR.primary, borderRadius: 7, paddingHorizontal: 18, justifyContent: "center" },
-  doneText: { color: COLOR.onPrimary, fontSize: 13, fontWeight: "600" },
+  now: { minHeight: 44, paddingHorizontal: 16, justifyContent: "center" },
+  wheels: { flexDirection: "row", width: "100%", maxWidth: 240, marginHorizontal: "auto" },
+  colon: { alignSelf: "center", fontSize: 22, fontWeight: "600" },
 });

@@ -5,7 +5,7 @@ import { Keyboard, Pressable, StyleSheet, View, ViewStyle } from "react-native";
 import DateWheelSheet from "./date-wheel-sheet";
 import { dialogStyles } from "./dialog-styles";
 import ThemedText from "./themed-text";
-import TimePicker, { TimePickerPanel } from "./time-picker";
+import TimePicker, { TimeWheelSheet } from "./time-picker";
 
 interface DatePickerAndTimePickerProps {
   value: Date | string;
@@ -66,7 +66,7 @@ export default function DatePickerAndTimePicker({
           <TimePicker value={selectedDate} label={timeLabel} open={mode === "time"} onToggle={() => toggle("time")} />
         </View>
       </View>
-      {mode === "time" && <TimePickerPanel value={selectedDate} onChange={updateDate} onClose={() => setMode(null)} />}
+      {mode === "time" && <TimeWheelSheet value={selectedDate} onChange={updateDate} onClose={() => setMode(null)} />}
       {open && <DateWheelSheet value={selectedDate} onChange={updateDate} onClose={() => setMode(null)} />}
     </View>
   );

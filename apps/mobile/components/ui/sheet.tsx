@@ -1,16 +1,14 @@
-import React from "react";
+import React, { useState } from "react";
 import {
-  KeyboardAvoidingView,
   GestureResponderEvent,
-  Platform,
   Pressable,
   Modal as RNModal,
   ModalProps as RNModalProps,
   StyleSheet,
   ScrollView,
   View,
-  useWindowDimensions,
 } from "react-native";
+import ModalKeyboardView from "./modal-keyboard-view";
 import ThemedText from "./themed-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { sheetStyles as styles } from "./sheet-styles";
@@ -23,23 +21,22 @@ interface SheetProps extends RNModalProps {
 }
 
 function Sheet({ onClose, showModal, title, style, children, onInteractionStart, ...props }: SheetProps) {
-  const { width, height } = useWindowDimensions();
+  const [availableHeight, setAvailableHeight] = useState(0);
   const insets = useSafeAreaInsets();
+  const compact = availableHeight > 0 && availableHeight - insets.top - insets.bottom < 420;
 
   return (
     <RNModal
       {...props}
-      style={[style, { flex: 1, width, height, alignItems: "stretch" }]}
+      style={style}
       animationType="slide"
       transparent={true}
       visible={showModal}
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        style={[styles.keyboard, { width, height }]}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <View style={[styles.bg, { width }]}
+      <ModalKeyboardView style={styles.keyboard}>
+        <View style={[styles.bg, { paddingTop: insets.top + (compact ? 4 : 16) }]}
+          onLayout={({ nativeEvent }) => setAvailableHeight(nativeEvent.layout.height)}
           onStartShouldSetResponderCapture={(event) => {
             onInteractionStart?.(event);
             return false;
@@ -55,7 +52,8 @@ function Sheet({ onClose, showModal, title, style, children, onInteractionStart,
             onPress={(e) => e.stopPropagation()}
             style={[
               styles.container,
-              { width, maxHeight: height - insets.top - 16, paddingBottom: Math.max(insets.bottom, 24) },
+              compact && styles.compactContainer,
+              { paddingBottom: Math.max(insets.bottom, compact ? 8 : 24) },
             ]}
           >
             <View style={styles.header}>
@@ -71,14 +69,14 @@ function Sheet({ onClose, showModal, title, style, children, onInteractionStart,
             </View>
             <ScrollView
               style={styles.body}
-              contentContainerStyle={styles.content}
+              contentContainerStyle={[styles.content, compact && styles.compactContent]}
               keyboardShouldPersistTaps="handled"
             >
               {children}
             </ScrollView>
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </ModalKeyboardView>
     </RNModal>
   );
 }

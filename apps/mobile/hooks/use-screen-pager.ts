@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, BackHandler, PanResponder, useWindowDimensions } from "react-native";
-import { swipeLock } from "@/utils/swipe-lock";
 
 export type Tab = "analytics" | "expenses" | "settings";
 
@@ -62,7 +61,7 @@ export function useScreenPager(dialogOpen: boolean) {
   // eslint-disable-next-line react-hooks/refs
   const panResponder = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_, gesture) => {
-      if (dialogOpen || gesture.numberActiveTouches !== 1 || swipeLock.isClaimed()) return false;
+      if (dialogOpen || gesture.numberActiveTouches !== 1) return false;
       const towardAnotherTab = (tab !== "settings" && gesture.dx < -DRAG_THRESHOLD)
         || (tab !== "analytics" && gesture.dx > DRAG_THRESHOLD);
       return towardAnotherTab && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5;

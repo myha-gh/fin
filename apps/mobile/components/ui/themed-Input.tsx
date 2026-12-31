@@ -6,7 +6,7 @@ type InputProps = TextInputProps;
 
 const ThemedInput = forwardRef(function ThemedInput(
   { style, ...props }: InputProps,
-  ref: React.Ref<TextInput>,
+  ref: React.Ref<React.ComponentRef<typeof TextInput>>,
 ) {
   return (
     <TextInput

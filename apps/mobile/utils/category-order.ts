@@ -1,8 +1,8 @@
 import type { Category, Expense } from "../types/entities";
 import { parseExpenseDate } from "./analytics-summary";
 
-/** Category tiles on the home grid; the eighth slot is always "More". */
-export const HOME_CATEGORY_SLOTS = 7;
+/** Category tiles on the home grid; the sixteenth slot is always "New". */
+export const HOME_CATEGORY_SLOTS = 15;
 
 // Missing timestamps (categories saved before these fields existed) sort as
 // oldest; Array.prototype.sort is stable, so they keep their stored order.
